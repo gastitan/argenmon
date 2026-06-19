@@ -19,6 +19,9 @@ export const EspecieJSONSchema = z.object({
   tasaCaptura: z.number().min(0).max(1),
   movepool: z.array(MovepoolEntradaSchema).min(1),
   spriteKey: z.string().min(1),
+  descripcionCatalogo: z.string().optional(),
+  notaVistoSinCapturar: z.string().optional(),
+  habitatManual: z.string().optional(),
 });
 
 export type EspecieJSON = z.infer<typeof EspecieJSONSchema>;

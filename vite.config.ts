@@ -272,6 +272,7 @@ function mapEditorPlugin(): Plugin {
 
 // ── Vite config ───────────────────────────────────────────────────────────────
 export default defineConfig({
+  base: './',
   plugins: [mapEditorPlugin()],
   resolve: {
     alias: {

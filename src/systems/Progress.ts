@@ -1,4 +1,6 @@
 import { cargarCatalogoProgreso } from '@/data/loaders/loadProgress';
+import { BIOMES } from '@/data/loaders/loadBiomes';
+import { DATOS_ENTRENADORES } from '@/data/loaders/loadTrainers';
 
 export interface ProgressoGuardado {
   flags: Record<string, boolean>;
@@ -51,8 +53,20 @@ export function setearFlag(id: string, valor: boolean): void {
     throw new Error(`[Progress] Flag desconocida: "${id}". Declarala en progress.json → flags.`);
   }
   estado.flags[id] = valor;
-  if (id === 'trainer.capataz_defeated' && valor === true) {
-    estado.flags['biome.pampa_completed'] = true;
+  if (valor) {
+    const trainer = DATOS_ENTRENADORES.find((t) => t.flagDerrota === id);
+    if (trainer) {
+      for (const bioma of Object.values(BIOMES)) {
+        if (bioma.jefe === trainer.id) {
+          if (!(bioma.flagCompletado in cat.flags)) {
+            throw new Error(
+              `[Progress] La flag "${bioma.flagCompletado}" del bioma "${bioma.id}" no está declarada en progress.json.`
+            );
+          }
+          estado.flags[bioma.flagCompletado] = true;
+        }
+      }
+    }
   }
 }
 

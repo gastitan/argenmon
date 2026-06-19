@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DATOS_CIVILES } from '@/data/loaders/loadCivilians';
-import { MAPA_PAMPA } from '@/data/maps';
+import { getTileData } from '@/data/maps';
 
 describe('Civiles — cantidad y estructura', () => {
   it('existen exactamente 11 civiles', () => {
@@ -35,7 +35,7 @@ describe('Civiles — posiciones válidas en el mapa', () => {
 
   it('ningún civil está en un tile de árbol o agua', () => {
     for (const c of DATOS_CIVILES) {
-      const tile = MAPA_PAMPA[c.tileY]?.[c.tileX];
+      const tile = getTileData(c.tileX, c.tileY, 'pampa');
       expect(tile).toBeDefined();
       expect(tile!.terreno).not.toBe('arbol');
       expect(tile!.terreno).not.toBe('agua');

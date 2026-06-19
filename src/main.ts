@@ -1,3 +1,4 @@
+import './style.css';
 import './debug';
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, PALETA_HEX } from './config';

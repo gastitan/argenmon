@@ -1,14 +1,37 @@
 import Phaser from 'phaser';
-import { PALETA_HEX, SCENE_KEYS, FONT, GAME_WIDTH, GAME_HEIGHT } from '@/config';
+import { PALETA_HEX, SCENE_KEYS, FONT, GAME_WIDTH } from '@/config';
 import { CATALOG_LAYOUT } from '@/config/layout';
 import { ESPECIES } from '@/data/creatures';
-import type { EspecieId } from '@/data/creatures';
 import { GameState } from '@/state/GameState';
+import { BIOMES } from '@/data/loaders/loadBiomes';
+import { especiesPorBioma, biomasDesbloqueados, textoHabitat } from '@/data/loaders/catalogHelpers';
 
-const ORDEN_CATALOGO: EspecieId[] = ['hornero', 'mara', 'vizcacha', 'nandu', 'peludo', 'yarara'];
+const {
+  TITLE_Y, LIST_Y0, LIST_ITEM_H, VIEWPORT_ROWS, CURSOR_X, TEXT_X, FOOTER_Y,
+  FICHA_SPRITE_CX, FICHA_SPRITE_CY, FICHA_SPRITE_SIZE,
+  FICHA_INFO_X, FICHA_SEP_Y, FICHA_DESC_Y,
+} = CATALOG_LAYOUT;
+
+const TEXTO_VISTO_GENERICO =
+  'Se dejó ver un momento, nada más. Para llenar esta página voy a necesitar mas interacción.';
+
+type FilaLista =
+  | { kind: 'sep'; biomaId: string; nombreBioma: string }
+  | { kind: 'especie'; especieId: string; estado: 'visto' | 'capturado' | undefined };
 
 export class CatalogScene extends Phaser.Scene {
+  private vista: 'indice' | 'ficha' = 'indice';
+  private filas: FilaLista[] = [];
+  private cursorFilaIdx = -1;
+  private scrollOffset = 0;
+  private fichaEspecieId: string | null = null;
+
+  private keyUp!: Phaser.Input.Keyboard.Key;
+  private keyDown!: Phaser.Input.Keyboard.Key;
   private keyZ!: Phaser.Input.Keyboard.Key;
+  private keyX!: Phaser.Input.Keyboard.Key;
+
+  private gameObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super(SCENE_KEYS.Catalog);
@@ -16,69 +39,299 @@ export class CatalogScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
-    const { COLS, CELL_W, CELL_H, START_X, START_Y, TITLE_Y, SUBTITLE_Y, FOOTER_OFFSET_FROM_BOTTOM, FOOTER2_OFFSET_FROM_BOTTOM } = CATALOG_LAYOUT;
 
-    this.add.text(GAME_WIDTH / 2, TITLE_Y, '¡Catálogo pampeano!', {
-      fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
-    }).setOrigin(0.5, 0);
+    const kb = this.input.keyboard!;
+    this.keyUp = kb.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+    this.keyDown = kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    this.keyZ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+    this.keyX = kb.addKey(Phaser.Input.Keyboard.KeyCodes.X);
 
-    if (GameState.obtenerFlag('biome.pampa_completed')) {
-      this.add.text(GAME_WIDTH / 2, SUBTITLE_Y, '¡Venciste al Capataz!', {
-        fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscuro,
-      }).setOrigin(0.5, 0);
-    }
+    this.vista = 'indice';
+    this.fichaEspecieId = null;
+    this.filas = this.construirLista();
+    this.cursorFilaIdx = this.primerSeleccionable();
+    this.scrollOffset = 0;
+    this.ajustarScroll();
 
-    const catalogo = GameState.datos.catalogo;
-    let capturadas = 0;
-
-    ORDEN_CATALOGO.forEach((id, i) => {
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
-      const x = START_X + col * CELL_W;
-      const y = START_Y + row * CELL_H;
-
-      const estado = catalogo[id];
-      const especie = ESPECIES[id];
-
-      const bgColor = estado === 'capturado' ? 0x8bac0f : estado === 'visto' ? 0x306230 : 0x0f380f;
-      this.add.rectangle(x, y, CELL_W - 4, CELL_H - 4, bgColor).setOrigin(0, 0);
-
-      if (estado) {
-        // Fondo claro (capturado) → texto oscuro; fondo oscuro (visto) → texto claro
-        const colorTexto = estado === 'capturado' ? PALETA_HEX.oscurisimo : PALETA_HEX.clarisimo;
-        this.add.text(x + 6, y + 6, especie.nombre, {
-          fontFamily: FONT, fontSize: '8px', color: colorTexto,
-        });
-        const tipoStr = especie.tipos.join('/');
-        this.add.text(x + 6, y + 20, tipoStr, {
-          fontFamily: FONT, fontSize: '8px', color: colorTexto,
-        });
-        const etiqueta = estado === 'capturado' ? '* Capturado' : '? Visto';
-        this.add.text(x + 6, y + 34, etiqueta, {
-          fontFamily: FONT, fontSize: '8px', color: colorTexto,
-        });
-        if (estado === 'capturado') capturadas++;
-      } else {
-        this.add.text(x + 6, y + 20, '???', {
-          fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.claro,
-        });
-      }
-    });
-
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - FOOTER_OFFSET_FROM_BOTTOM, `Capturadas: ${capturadas}/${ORDEN_CATALOGO.length}`, {
-      fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
-    }).setOrigin(0.5, 0);
-
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - FOOTER2_OFFSET_FROM_BOTTOM, 'Z para continuar', {
-      fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscuro,
-    }).setOrigin(0.5, 0);
-
-    this.keyZ = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+    this.render();
   }
 
   update(): void {
+    if (this.vista === 'indice') {
+      this.updateIndice();
+    } else {
+      this.updateFicha();
+    }
+  }
+
+  // ── Vista índice — input ────────────────────────────────────────────────────
+
+  private updateIndice(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.keyUp)) {
+      this.moverCursor(-1);
+      this.render();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keyDown)) {
+      this.moverCursor(1);
+      this.render();
+    }
     if (Phaser.Input.Keyboard.JustDown(this.keyZ)) {
+      const fila = this.filas[this.cursorFilaIdx];
+      if (fila?.kind === 'especie' && this.filaSeleccionable(fila)) {
+        this.fichaEspecieId = fila.especieId;
+        this.vista = 'ficha';
+        this.render();
+      }
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keyX)) {
       this.scene.start(SCENE_KEYS.Overworld);
     }
+  }
+
+  // ── Vista ficha — input ─────────────────────────────────────────────────────
+
+  private updateFicha(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.keyX)) {
+      this.vista = 'indice';
+      this.fichaEspecieId = null;
+      this.render();
+    }
+  }
+
+  // ── Construcción de la lista ────────────────────────────────────────────────
+
+  private construirLista(): FilaLista[] {
+    const desbloqueados = biomasDesbloqueados(
+      GameState.datos.biomaActual,
+      (id) => GameState.obtenerFlag(id),
+      BIOMES,
+    );
+
+    const porBioma = especiesPorBioma(Object.keys(ESPECIES));
+
+    const filas: FilaLista[] = [];
+    for (const biomaId of desbloqueados) {
+      const especies = porBioma.get(biomaId) ?? [];
+      if (especies.length === 0) continue;
+      filas.push({ kind: 'sep', biomaId, nombreBioma: BIOMES[biomaId].nombre.toUpperCase() });
+      for (const especieId of especies) {
+        filas.push({
+          kind: 'especie',
+          especieId,
+          estado: GameState.datos.catalogo[especieId],
+        });
+      }
+    }
+    return filas;
+  }
+
+  private filaSeleccionable(fila: FilaLista): boolean {
+    return fila.kind === 'especie' && fila.estado !== undefined;
+  }
+
+  private primerSeleccionable(): number {
+    return this.filas.findIndex((f) => this.filaSeleccionable(f));
+  }
+
+  // ── Scroll ──────────────────────────────────────────────────────────────────
+  // Lógica de scroll auto-contenida: scrollOffset + VIEWPORT_ROWS definen la
+  // ventana visible. El cursor siempre se mantiene dentro del viewport.
+
+  private moverCursor(dir: 1 | -1): void {
+    if (this.cursorFilaIdx === -1) return;
+    let next = this.cursorFilaIdx + dir;
+    while (next >= 0 && next < this.filas.length && !this.filaSeleccionable(this.filas[next])) {
+      next += dir;
+    }
+    if (next < 0 || next >= this.filas.length) return;
+    this.cursorFilaIdx = next;
+    this.ajustarScroll();
+  }
+
+  private ajustarScroll(): void {
+    if (this.cursorFilaIdx < 0) return;
+    if (this.cursorFilaIdx < this.scrollOffset) {
+      this.scrollOffset = this.cursorFilaIdx;
+    } else if (this.cursorFilaIdx >= this.scrollOffset + VIEWPORT_ROWS) {
+      this.scrollOffset = this.cursorFilaIdx - VIEWPORT_ROWS + 1;
+    }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  private render(): void {
+    this.gameObjects.forEach((o) => o.destroy());
+    this.gameObjects = [];
+
+    if (this.vista === 'indice') {
+      this.renderIndice();
+    } else if (this.fichaEspecieId) {
+      this.renderFicha(this.fichaEspecieId);
+    }
+  }
+
+  private add_<T extends Phaser.GameObjects.GameObject>(obj: T): T {
+    this.gameObjects.push(obj);
+    return obj;
+  }
+
+  // ── Vista índice — render ───────────────────────────────────────────────────
+
+  private renderIndice(): void {
+    this.add_(
+      this.add.text(GAME_WIDTH / 2, TITLE_Y, 'Catálogo de Joaquín', {
+        fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
+      }).setOrigin(0.5, 0),
+    );
+
+    this.add_(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+
+    const visible = this.filas.slice(this.scrollOffset, this.scrollOffset + VIEWPORT_ROWS);
+
+    visible.forEach((fila, i) => {
+      const y = LIST_Y0 + i * LIST_ITEM_H;
+      const filaIdx = this.scrollOffset + i;
+      const isSelected = filaIdx === this.cursorFilaIdx;
+
+      if (fila.kind === 'sep') {
+        this.add_(
+          this.add.text(GAME_WIDTH / 2, y + 2, `— ${fila.nombreBioma} —`, {
+            fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
+          }).setOrigin(0.5, 0),
+        );
+        return;
+      }
+
+      const especie = ESPECIES[fila.especieId];
+
+      if (fila.estado === undefined) {
+        this.add_(
+          this.add.text(TEXT_X, y, '???', {
+            fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
+          }),
+        );
+        return;
+      }
+
+      const prefix = isSelected ? '>' : ' ';
+      const color = isSelected ? PALETA_HEX.oscurisimo : PALETA_HEX.oscuro;
+
+      this.add_(
+        this.add.text(CURSOR_X, y, `${prefix} ${especie.nombre}`, {
+          fontFamily: FONT, fontSize: '7px', color,
+        }),
+      );
+      this.add_(
+        this.add.text(200, y, especie.tipos.join('/'), {
+          fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.claro,
+        }),
+      );
+      const sello = fila.estado === 'capturado' ? '*' : '?';
+      this.add_(
+        this.add.text(GAME_WIDTH - 8, y, sello, {
+          fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscurisimo,
+        }).setOrigin(1, 0),
+      );
+    });
+
+    // Indicadores de scroll
+    if (this.scrollOffset > 0) {
+      this.add_(
+        this.add.text(GAME_WIDTH / 2, LIST_Y0 - 2, '▲', {
+          fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
+        }).setOrigin(0.5, 1),
+      );
+    }
+    const maxOffset = Math.max(0, this.filas.length - VIEWPORT_ROWS);
+    if (this.scrollOffset < maxOffset) {
+      this.add_(
+        this.add.text(GAME_WIDTH / 2, FOOTER_Y - 2, '▼', {
+          fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
+        }).setOrigin(0.5, 1),
+      );
+    }
+
+    this.add_(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.add_(
+      this.add.text(GAME_WIDTH / 2, FOOTER_Y, '[Z] Ver ficha  [X] Cerrar', {
+        fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
+      }).setOrigin(0.5, 0),
+    );
+  }
+
+  // ── Vista ficha — render ────────────────────────────────────────────────────
+
+  private renderFicha(especieId: string): void {
+    const especie = ESPECIES[especieId];
+    const estado = GameState.datos.catalogo[especieId];
+
+    // Título
+    this.add_(
+      this.add.text(GAME_WIDTH / 2, TITLE_Y, especie.nombre.toUpperCase(), {
+        fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
+      }).setOrigin(0.5, 0),
+    );
+    this.add_(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+
+    // Sprite
+    this.add_(
+      this.add.image(FICHA_SPRITE_CX, FICHA_SPRITE_CY, especie.spriteKey)
+        .setDisplaySize(FICHA_SPRITE_SIZE, FICHA_SPRITE_SIZE)
+        .setOrigin(0.5, 0.5),
+    );
+
+    // Info a la derecha del sprite
+    this.add_(
+      this.add.text(FICHA_INFO_X, 24, especie.tipos.join(' / '), {
+        fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
+      }),
+    );
+    const selloLabel = estado === 'capturado' ? '* Capturado' : '? Visto';
+    this.add_(
+      this.add.text(FICHA_INFO_X, 38, selloLabel, {
+        fontFamily: FONT, fontSize: '7px',
+        color: estado === 'capturado' ? PALETA_HEX.oscurisimo : PALETA_HEX.oscuro,
+      }),
+    );
+    this.add_(
+      this.add.text(FICHA_INFO_X, 54, textoHabitat(especieId), {
+        fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
+        wordWrap: { width: GAME_WIDTH - FICHA_INFO_X - 8 },
+      }),
+    );
+
+    // Separador y bloque de texto
+    this.add_(this.add.rectangle(0, FICHA_SEP_Y, GAME_WIDTH, 1, 0x306230).setOrigin(0, 0));
+
+    let textoCuerpo = '';
+    let colorCuerpo: string = PALETA_HEX.oscurisimo;
+
+    if (estado === 'capturado') {
+      if (especie.descripcionCatalogo) {
+        textoCuerpo = especie.descripcionCatalogo;
+      } else {
+        textoCuerpo = '(Sin notas todavía.)';
+        colorCuerpo = PALETA_HEX.oscuro;
+      }
+    } else if (estado === 'visto') {
+      textoCuerpo = especie.notaVistoSinCapturar ?? TEXTO_VISTO_GENERICO;
+    }
+
+    if (textoCuerpo) {
+      this.add_(
+        this.add.text(8, FICHA_DESC_Y, textoCuerpo, {
+          fontFamily: FONT, fontSize: '7px', color: colorCuerpo,
+          wordWrap: { width: GAME_WIDTH - 16 },
+        }),
+      );
+    }
+
+    // Footer
+    this.add_(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.add_(
+      this.add.text(GAME_WIDTH / 2, FOOTER_Y, '[X] Volver', {
+        fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
+      }).setOrigin(0.5, 0),
+    );
   }
 }

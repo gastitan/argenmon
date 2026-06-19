@@ -5,7 +5,7 @@ import type { TrampaId } from '@/data/items';
 import { movimientosAlNivel } from '@/systems/Movepool';
 import * as Progress from '@/systems/Progress';
 import type { ProgressoGuardado } from '@/systems/Progress';
-import { RESPAWN_POR_BIOMA } from '@/config';
+import { getBiome } from '@/data/loaders/loadBiomes';
 import { DATOS_ENTRENADORES } from '@/data/trainers';
 
 export const VERSION_SAVE = 5;
@@ -187,7 +187,7 @@ class GameStateManager {
     if (vet) {
       this.state.posicion = { x: vet.tileX + 1, y: vet.tileY };
     } else {
-      const spawn = RESPAWN_POR_BIOMA[this.state.biomaActual] ?? RESPAWN_POR_BIOMA['pampa'];
+      const spawn = getBiome(this.state.biomaActual).respawn;
       this.state.posicion = { x: spawn.x, y: spawn.y };
     }
   }

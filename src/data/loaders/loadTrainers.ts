@@ -10,6 +10,7 @@ export interface EquipoEntrenador {
 
 export interface DatosEntrenador {
   id: string;
+  biomaId: string;
   nombre: string;
   tileX: number;
   tileY: number;

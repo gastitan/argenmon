@@ -103,9 +103,7 @@ export class BattleScene extends Phaser.Scene {
     this.equipoMenu = new EquipoMenu(this);
     this.olvidarMenu = new OlvidarMenu(this);
 
-    if (this.config.tipo === 'wild') {
-      GameState.marcarVisto(this.config.especieId);
-    }
+    GameState.marcarVisto(this.sistema.estado.rival.especie.id as EspecieId);
 
     const eventos = this.sistema.iniciar();
     this.procesarEventos(eventos, () => this.mostrarMenu());
@@ -312,8 +310,13 @@ export class BattleScene extends Phaser.Scene {
       case 'cambio_rival':
         this.faseUI = 'animando';
         if (ev.mensaje) {
-          this.dialogo.mostrar(ev.mensaje, () => { this.actualizarUIRival(); continuar(); });
+          this.dialogo.mostrar(ev.mensaje, () => {
+            GameState.marcarVisto(this.sistema.estado.rival.especie.id as EspecieId);
+            this.actualizarUIRival();
+            continuar();
+          });
         } else {
+          GameState.marcarVisto(this.sistema.estado.rival.especie.id as EspecieId);
           this.actualizarUIRival();
           continuar();
         }
@@ -442,6 +445,13 @@ export class BattleScene extends Phaser.Scene {
 
   private mostrarFinBatalla(): void {
     const resultado = this.sistema.estado.resultado;
+
+    // El mensaje de huida ya fue mostrado por el evento 'mensaje' de BattleSystem
+    if (resultado === 'huida') {
+      this.guardarYSalir(resultado);
+      return;
+    }
+
     const rival = this.sistema.estado.rival;
 
     let mensajeCaptura = `¡${rival.especie.nombre} fue capturado!`;

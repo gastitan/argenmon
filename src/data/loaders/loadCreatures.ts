@@ -21,6 +21,9 @@ export interface EspecieBase {
   readonly tasaCaptura: number;
   readonly movepool: readonly MovepoolEntrada[];
   readonly spriteKey: string;
+  readonly descripcionCatalogo?: string;
+  readonly notaVistoSinCapturar?: string;
+  readonly habitatManual?: string;
 }
 
 export type EspecieId = string;
