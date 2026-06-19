@@ -94,6 +94,9 @@ export function especiesPorBioma(especieIds: string[]): Map<string, string[]> {
   return result;
 }
 
+// Precomputado al cargar el módulo — depende solo de datos JSON estáticos.
+export const MAPA_ESPECIES_POR_BIOMA: Map<string, string[]> = especiesPorBioma(Object.keys(ESPECIES));
+
 // Lista de biomaIds desbloqueados para el jugador: el bioma actual + los completados.
 // Función pura para facilitar tests.
 export function biomasDesbloqueados(

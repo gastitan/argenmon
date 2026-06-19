@@ -4,7 +4,7 @@ import { CATALOG_LAYOUT } from '@/config/layout';
 import { ESPECIES } from '@/data/creatures';
 import { GameState } from '@/state/GameState';
 import { BIOMES } from '@/data/loaders/loadBiomes';
-import { especiesPorBioma, biomasDesbloqueados, textoHabitat } from '@/data/loaders/catalogHelpers';
+import { MAPA_ESPECIES_POR_BIOMA, biomasDesbloqueados, textoHabitat } from '@/data/loaders/catalogHelpers';
 
 const {
   TITLE_Y, LIST_Y0, LIST_ITEM_H, VIEWPORT_ROWS, CURSOR_X, TEXT_X, FOOTER_Y,
@@ -31,7 +31,7 @@ export class CatalogScene extends Phaser.Scene {
   private keyZ!: Phaser.Input.Keyboard.Key;
   private keyX!: Phaser.Input.Keyboard.Key;
 
-  private gameObjects: Phaser.GameObjects.GameObject[] = [];
+  private contenedor!: Phaser.GameObjects.Container;
 
   constructor() {
     super(SCENE_KEYS.Catalog);
@@ -45,6 +45,8 @@ export class CatalogScene extends Phaser.Scene {
     this.keyDown = kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
     this.keyZ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
     this.keyX = kb.addKey(Phaser.Input.Keyboard.KeyCodes.X);
+
+    this.contenedor = this.add.container(0, 0);
 
     this.vista = 'indice';
     this.fichaEspecieId = null;
@@ -107,7 +109,7 @@ export class CatalogScene extends Phaser.Scene {
       BIOMES,
     );
 
-    const porBioma = especiesPorBioma(Object.keys(ESPECIES));
+    const porBioma = MAPA_ESPECIES_POR_BIOMA;
 
     const filas: FilaLista[] = [];
     for (const biomaId of desbloqueados) {
@@ -160,8 +162,7 @@ export class CatalogScene extends Phaser.Scene {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   private render(): void {
-    this.gameObjects.forEach((o) => o.destroy());
-    this.gameObjects = [];
+    this.contenedor.removeAll(true);
 
     if (this.vista === 'indice') {
       this.renderIndice();
@@ -170,21 +171,21 @@ export class CatalogScene extends Phaser.Scene {
     }
   }
 
-  private add_<T extends Phaser.GameObjects.GameObject>(obj: T): T {
-    this.gameObjects.push(obj);
+  private ui<T extends Phaser.GameObjects.GameObject>(obj: T): T {
+    this.contenedor.add(obj);
     return obj;
   }
 
   // ── Vista índice — render ───────────────────────────────────────────────────
 
   private renderIndice(): void {
-    this.add_(
+    this.ui(
       this.add.text(GAME_WIDTH / 2, TITLE_Y, 'Catálogo de Joaquín', {
         fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
       }).setOrigin(0.5, 0),
     );
 
-    this.add_(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.ui(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
 
     const visible = this.filas.slice(this.scrollOffset, this.scrollOffset + VIEWPORT_ROWS);
 
@@ -194,7 +195,7 @@ export class CatalogScene extends Phaser.Scene {
       const isSelected = filaIdx === this.cursorFilaIdx;
 
       if (fila.kind === 'sep') {
-        this.add_(
+        this.ui(
           this.add.text(GAME_WIDTH / 2, y + 2, `— ${fila.nombreBioma} —`, {
             fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
           }).setOrigin(0.5, 0),
@@ -205,7 +206,7 @@ export class CatalogScene extends Phaser.Scene {
       const especie = ESPECIES[fila.especieId];
 
       if (fila.estado === undefined) {
-        this.add_(
+        this.ui(
           this.add.text(TEXT_X, y, '???', {
             fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
           }),
@@ -216,18 +217,18 @@ export class CatalogScene extends Phaser.Scene {
       const prefix = isSelected ? '>' : ' ';
       const color = isSelected ? PALETA_HEX.oscurisimo : PALETA_HEX.oscuro;
 
-      this.add_(
+      this.ui(
         this.add.text(CURSOR_X, y, `${prefix} ${especie.nombre}`, {
           fontFamily: FONT, fontSize: '7px', color,
         }),
       );
-      this.add_(
+      this.ui(
         this.add.text(200, y, especie.tipos.join('/'), {
           fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.claro,
         }),
       );
       const sello = fila.estado === 'capturado' ? '*' : '?';
-      this.add_(
+      this.ui(
         this.add.text(GAME_WIDTH - 8, y, sello, {
           fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscurisimo,
         }).setOrigin(1, 0),
@@ -236,7 +237,7 @@ export class CatalogScene extends Phaser.Scene {
 
     // Indicadores de scroll
     if (this.scrollOffset > 0) {
-      this.add_(
+      this.ui(
         this.add.text(GAME_WIDTH / 2, LIST_Y0 - 2, '▲', {
           fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
         }).setOrigin(0.5, 1),
@@ -244,15 +245,15 @@ export class CatalogScene extends Phaser.Scene {
     }
     const maxOffset = Math.max(0, this.filas.length - VIEWPORT_ROWS);
     if (this.scrollOffset < maxOffset) {
-      this.add_(
+      this.ui(
         this.add.text(GAME_WIDTH / 2, FOOTER_Y - 2, '▼', {
           fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
         }).setOrigin(0.5, 1),
       );
     }
 
-    this.add_(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
-    this.add_(
+    this.ui(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.ui(
       this.add.text(GAME_WIDTH / 2, FOOTER_Y, '[Z] Ver ficha  [X] Cerrar', {
         fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
       }).setOrigin(0.5, 0),
@@ -266,34 +267,34 @@ export class CatalogScene extends Phaser.Scene {
     const estado = GameState.datos.catalogo[especieId];
 
     // Título
-    this.add_(
+    this.ui(
       this.add.text(GAME_WIDTH / 2, TITLE_Y, especie.nombre.toUpperCase(), {
         fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
       }).setOrigin(0.5, 0),
     );
-    this.add_(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.ui(this.add.rectangle(0, 18, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
 
     // Sprite
-    this.add_(
+    this.ui(
       this.add.image(FICHA_SPRITE_CX, FICHA_SPRITE_CY, especie.spriteKey)
         .setDisplaySize(FICHA_SPRITE_SIZE, FICHA_SPRITE_SIZE)
         .setOrigin(0.5, 0.5),
     );
 
     // Info a la derecha del sprite
-    this.add_(
+    this.ui(
       this.add.text(FICHA_INFO_X, 24, especie.tipos.join(' / '), {
         fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
       }),
     );
     const selloLabel = estado === 'capturado' ? '* Capturado' : '? Visto';
-    this.add_(
+    this.ui(
       this.add.text(FICHA_INFO_X, 38, selloLabel, {
         fontFamily: FONT, fontSize: '7px',
         color: estado === 'capturado' ? PALETA_HEX.oscurisimo : PALETA_HEX.oscuro,
       }),
     );
-    this.add_(
+    this.ui(
       this.add.text(FICHA_INFO_X, 54, textoHabitat(especieId), {
         fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
         wordWrap: { width: GAME_WIDTH - FICHA_INFO_X - 8 },
@@ -301,7 +302,7 @@ export class CatalogScene extends Phaser.Scene {
     );
 
     // Separador y bloque de texto
-    this.add_(this.add.rectangle(0, FICHA_SEP_Y, GAME_WIDTH, 1, 0x306230).setOrigin(0, 0));
+    this.ui(this.add.rectangle(0, FICHA_SEP_Y, GAME_WIDTH, 1, 0x306230).setOrigin(0, 0));
 
     let textoCuerpo = '';
     let colorCuerpo: string = PALETA_HEX.oscurisimo;
@@ -318,7 +319,7 @@ export class CatalogScene extends Phaser.Scene {
     }
 
     if (textoCuerpo) {
-      this.add_(
+      this.ui(
         this.add.text(8, FICHA_DESC_Y, textoCuerpo, {
           fontFamily: FONT, fontSize: '7px', color: colorCuerpo,
           wordWrap: { width: GAME_WIDTH - 16 },
@@ -327,8 +328,8 @@ export class CatalogScene extends Phaser.Scene {
     }
 
     // Footer
-    this.add_(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
-    this.add_(
+    this.ui(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
+    this.ui(
       this.add.text(GAME_WIDTH / 2, FOOTER_Y, '[X] Volver', {
         fontFamily: FONT, fontSize: '7px', color: PALETA_HEX.oscuro,
       }).setOrigin(0.5, 0),

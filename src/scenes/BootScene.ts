@@ -24,21 +24,15 @@ export class BootScene extends Phaser.Scene {
 
     // POR BIOMA — recorre todos los biomas declarados (hoy solo Pampa).
     // Para agregar lazy load en el futuro: reemplazar Object.keys(BIOMES) por [biomaActual].
-    const clavesYaCargadas = new Set<string>();
-    const cargarUnaVez = (key: string, path: string): void => {
-      if (clavesYaCargadas.has(key)) return;
-      clavesYaCargadas.add(key);
-      this.load.image(key, path);
-    };
-
+    // Phaser deduplica por key internamente, no hace falta un Set manual.
     for (const biomaId of Object.keys(BIOMES)) {
       const assets = ASSETS_POR_BIOMA[biomaId];
       if (!assets) continue;
 
-      for (const a of assets.tiles)        cargarUnaVez(a.key, a.path);
-      for (const a of assets.arboles)      cargarUnaVez(a.key, a.path);
-      for (const a of assets.worldObjects) cargarUnaVez(a.key, a.path);
-      for (const a of assets.customs)      cargarUnaVez(a.key, a.path);
+      for (const a of assets.tiles)        this.load.image(a.key, a.path);
+      for (const a of assets.arboles)      this.load.image(a.key, a.path);
+      for (const a of assets.worldObjects) this.load.image(a.key, a.path);
+      for (const a of assets.customs)      this.load.image(a.key, a.path);
 
       for (const especieId of derivarEspeciesDelBioma(biomaId)) {
         const especie = ESPECIES[especieId];
@@ -48,7 +42,7 @@ export class BootScene extends Phaser.Scene {
           );
         }
         const { spriteKey } = especie;
-        cargarUnaVez(spriteKey, `assets/sprites/${spriteKey.replace('sprite_', '')}.png`);
+        this.load.image(spriteKey, `assets/sprites/${spriteKey.replace('sprite_', '')}.png`);
       }
     }
 

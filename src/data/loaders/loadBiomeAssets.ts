@@ -19,6 +19,7 @@ export function validarCoberturaWorldObjects(
   const todasLasKeys = new Set<string>();
   for (const biomeAssets of Object.values(assets)) {
     for (const entry of biomeAssets.worldObjects) todasLasKeys.add(entry.key);
+    for (const entry of biomeAssets.customs) todasLasKeys.add(entry.key);
   }
   for (const obj of objetos) {
     if (!todasLasKeys.has(obj.spriteId)) {

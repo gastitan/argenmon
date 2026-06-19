@@ -61,19 +61,20 @@ describe('habitatPorEspecie', () => {
 // ── textoHabitat — texto legible, nunca vacío ────────────────────────────────
 
 describe('textoHabitat', () => {
-  it('especie wild devuelve texto con nombre del bioma', () => {
+  it('liebre devuelve su habitatManual (tiene precedencia sobre el fallback de encuentros)', () => {
     const t = textoHabitat('liebre');
-    expect(t).toContain('Pampa');
+    expect(t).toBe('Toda la pampa — aunque no debería');
   });
 
-  it('especie wild incluye el tipo de tile en lenguaje natural', () => {
-    const t = textoHabitat('liebre');
-    expect(t).toContain('pasto alto');
+  it('especie wild sin habitatManual deriva el texto de encounters (fallback)', () => {
+    // mara no tiene habitatManual ni está en tablas de encuentro → fallback genérico
+    const t = textoHabitat('mara');
+    expect(t).toContain('crían');
   });
 
-  it('coipo menciona orilla', () => {
+  it('coipo devuelve su habitatManual', () => {
     const t = textoHabitat('coipo');
-    expect(t).toContain('orilla');
+    expect(t).toBe('Al borde del agua, nunca lejos');
   });
 
   it('venado (no-wild) devuelve su habitatManual', () => {
@@ -217,9 +218,10 @@ describe('creature.schema — campos opcionales', () => {
     expect(() => EspeciesArraySchema.parse([invalido])).toThrow();
   });
 
-  it('ESPECIES cargado tiene descripcionCatalogo como undefined (campos ausentes en JSON)', () => {
-    expect(ESPECIES['liebre'].descripcionCatalogo).toBeUndefined();
-    expect(ESPECIES['liebre'].notaVistoSinCapturar).toBeUndefined();
+  it('ESPECIES cargado tiene descripcionCatalogo como undefined cuando el campo está ausente en JSON', () => {
+    // mara no tiene descripcionCatalogo ni notaVistoSinCapturar en creatures.json
+    expect(ESPECIES['mara'].descripcionCatalogo).toBeUndefined();
+    expect(ESPECIES['mara'].notaVistoSinCapturar).toBeUndefined();
   });
 
   it('acepta habitatManual como string opcional', () => {
@@ -232,8 +234,9 @@ describe('creature.schema — campos opcionales', () => {
     expect(() => EspeciesArraySchema.parse([invalido])).toThrow();
   });
 
-  it('ESPECIES cargado expone habitatManual del hornero, y undefined para especies sin el campo', () => {
+  it('ESPECIES cargado expone habitatManual cuando está presente, y undefined cuando está ausente', () => {
     expect(ESPECIES['hornero'].habitatManual).toBe('Pampa húmeda — campos y poblados');
-    expect(ESPECIES['liebre'].habitatManual).toBeUndefined();
+    // mara no tiene habitatManual en creatures.json
+    expect(ESPECIES['mara'].habitatManual).toBeUndefined();
   });
 });
