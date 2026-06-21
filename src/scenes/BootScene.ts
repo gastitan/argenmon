@@ -16,8 +16,8 @@ export class BootScene extends Phaser.Scene {
     });
 
     // GLOBAL — transversal a todos los biomas
-    this.load.image('player_sprite', 'assets/sprites/player.png');
-    this.load.spritesheet('joaquin_walk', 'assets/sprites/player_walk.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('player_sprite', 'assets/sprites/characters/player.png');
+    this.load.spritesheet('joaquin_walk', 'assets/sprites/characters/player_walk.png', { frameWidth: 16, frameHeight: 16 });
     for (const sprite of CHARACTER_SPRITES) {
       this.load.image(sprite.spriteKey, `assets/raw_sprites/characters/${sprite.spriteKey}.png`);
     }
@@ -42,7 +42,7 @@ export class BootScene extends Phaser.Scene {
           );
         }
         const { spriteKey } = especie;
-        this.load.image(spriteKey, `assets/sprites/${spriteKey.replace('sprite_', '')}.png`);
+        this.load.image(spriteKey, `assets/sprites/creatures/${spriteKey.replace('sprite_', '')}.png`);
       }
     }
 
