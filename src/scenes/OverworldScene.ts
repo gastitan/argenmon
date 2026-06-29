@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { PALETA_HEX, SCENE_KEYS, TILE_SIZE, FONT } from '@/config';
-import { OVERWORLD_LAYOUT } from '@/config/layout';
+import { CANVAS, OVERWORLD_LAYOUT } from '@/config/layout';
 import { Player } from '@/entities/Player';
 import { getArboles, getMapaNumeros, getTileData } from '@/data/maps';
 import { GameState } from '@/state/GameState';
 import { ESPECIES } from '@/data/creatures';
 import { DATOS_ENTRENADORES } from '@/data/trainers';
-import type { DatosEntrenador } from '@/data/trainers';
+import type { BattleConfig, DatosEntrenador } from '@/data/trainers';
 import { DATOS_CIVILES } from '@/data/loaders/loadCivilians';
 import type { DatosCivil } from '@/data/loaders/loadCivilians';
 import { TRAMPAS } from '@/data/items';
@@ -17,6 +17,8 @@ import { crearRNG } from '@/utils/rng';
 import type { RNG } from '@/utils/rng';
 
 const TILE_AGUA = 3;
+const FADE_OUT_MS = 225;
+const FADE_IN_RETURN_MS = 250;
 
 const COLOR_ENTRENADOR = 0x306230;
 
@@ -42,9 +44,14 @@ export class OverworldScene extends Phaser.Scene {
   private tilesObjetosMundo = new Set<string>();
   private pasosSinGuardar = 0;
   private dialogoActivo = false;
+  private desdeBatalla = false;
 
   constructor() {
     super(SCENE_KEYS.Overworld);
+  }
+
+  init(data?: { desdeBatalla?: boolean }): void {
+    this.desdeBatalla = data?.desdeBatalla === true;
   }
 
   create(): void {
@@ -112,6 +119,22 @@ export class OverworldScene extends Phaser.Scene {
     this.events.on('player-step', (tx: number, ty: number) => {
       this.alPisar(tx, ty);
     });
+
+    if (this.desdeBatalla) {
+      const fadeIn = this.add
+        .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(2000)
+        .setAlpha(1);
+      this.tweens.add({
+        targets: fadeIn,
+        alpha: 0,
+        duration: FADE_IN_RETURN_MS,
+        ease: 'Linear',
+        onComplete: () => fadeIn.destroy(),
+      });
+    }
   }
 
   update(_time: number, delta: number): void {
@@ -303,7 +326,7 @@ export class OverworldScene extends Phaser.Scene {
       const tipoTileNorm = tileData.terreno === 'orilla-2' ? 'orilla' : tileData.terreno;
       const resultado = intentarEncuentro(biomaActual, zoneId, tipoTileNorm, this.rng);
       if (resultado) {
-        this.scene.start(SCENE_KEYS.Battle, { tipo: 'wild', ...resultado });
+        this.irABatalla({ tipo: 'wild', ...resultado });
         return;
       }
       this.debugText.setText(`${tileData.terreno} (${tx},${ty}) zona:${zoneId}`);
@@ -333,7 +356,7 @@ export class OverworldScene extends Phaser.Scene {
 
   private iniciarBatallaEntrenador(datos: DatosEntrenador): void {
     const comenzar = () => {
-      this.scene.start(SCENE_KEYS.Battle, { tipo: 'entrenador', entrenadorId: datos.id });
+      this.irABatalla({ tipo: 'entrenador', entrenadorId: datos.id });
     };
 
     if (datos.dialogoPreBatalla) {
@@ -496,6 +519,25 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
+
+  private irABatalla(data: BattleConfig): void {
+    this.dialogoActivo = true;
+    const overlay = this.add
+      .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(2000)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: overlay,
+      alpha: 1,
+      duration: FADE_OUT_MS,
+      ease: 'Linear',
+      onComplete: () => {
+        this.scene.start(SCENE_KEYS.Battle, data);
+      },
+    });
+  }
 
   private esBloqueado(tx: number, ty: number): boolean {
     if (tx < 0 || ty < 0 || tx >= this.map.width || ty >= this.map.height) return true;

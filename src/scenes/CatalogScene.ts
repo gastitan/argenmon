@@ -4,10 +4,12 @@ import { CATALOG_LAYOUT } from '@/config/layout';
 import { ESPECIES } from '@/data/creatures';
 import { GameState } from '@/state/GameState';
 import { BIOMES } from '@/data/loaders/loadBiomes';
-import { MAPA_ESPECIES_POR_BIOMA, biomasDesbloqueados, textoHabitat } from '@/data/loaders/catalogHelpers';
+import { MAPA_ESPECIES_POR_BIOMA, biomasDesbloqueados, textoHabitat, calcularScrollOffset } from '@/data/loaders/catalogHelpers';
 
 const {
   TITLE_Y, LIST_Y0, LIST_ITEM_H, VIEWPORT_ROWS, CURSOR_X, TEXT_X, FOOTER_Y,
+  SCROLL_ARROW_UP_X, SCROLL_ARROW_UP_Y, SCROLL_ARROW_DOWN_X, SCROLL_ARROW_DOWN_Y,
+  SCROLL_ARROW_FONT_SIZE, SCROLL_BLINK_DURATION, SCROLL_BLINK_ALPHA_MIN,
   FICHA_SPRITE_CX, FICHA_SPRITE_CY, FICHA_SPRITE_SIZE,
   FICHA_INFO_X, FICHA_SEP_Y, FICHA_DESC_Y,
 } = CATALOG_LAYOUT;
@@ -32,6 +34,8 @@ export class CatalogScene extends Phaser.Scene {
   private keyX!: Phaser.Input.Keyboard.Key;
 
   private contenedor!: Phaser.GameObjects.Container;
+  private flechaArriba!: Phaser.GameObjects.Text;
+  private flechaAbajo!: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENE_KEYS.Catalog);
@@ -47,6 +51,28 @@ export class CatalogScene extends Phaser.Scene {
     this.keyX = kb.addKey(Phaser.Input.Keyboard.KeyCodes.X);
 
     this.contenedor = this.add.container(0, 0);
+
+    this.flechaArriba = this.add.text(SCROLL_ARROW_UP_X, SCROLL_ARROW_UP_Y, '▲', {
+      fontFamily: FONT, fontSize: SCROLL_ARROW_FONT_SIZE, color: PALETA_HEX.oscurisimo,
+    }).setOrigin(0.5, 0).setVisible(false);
+    this.tweens.add({
+      targets: this.flechaArriba,
+      alpha: SCROLL_BLINK_ALPHA_MIN,
+      duration: SCROLL_BLINK_DURATION,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    this.flechaAbajo = this.add.text(SCROLL_ARROW_DOWN_X, SCROLL_ARROW_DOWN_Y, '▼', {
+      fontFamily: FONT, fontSize: SCROLL_ARROW_FONT_SIZE, color: PALETA_HEX.oscurisimo,
+    }).setOrigin(0.5, 1).setVisible(false);
+    this.tweens.add({
+      targets: this.flechaAbajo,
+      alpha: SCROLL_BLINK_ALPHA_MIN,
+      duration: SCROLL_BLINK_DURATION,
+      yoyo: true,
+      repeat: -1,
+    });
 
     this.vista = 'indice';
     this.fichaEspecieId = null;
@@ -151,12 +177,19 @@ export class CatalogScene extends Phaser.Scene {
   }
 
   private ajustarScroll(): void {
-    if (this.cursorFilaIdx < 0) return;
-    if (this.cursorFilaIdx < this.scrollOffset) {
-      this.scrollOffset = this.cursorFilaIdx;
-    } else if (this.cursorFilaIdx >= this.scrollOffset + VIEWPORT_ROWS) {
-      this.scrollOffset = this.cursorFilaIdx - VIEWPORT_ROWS + 1;
-    }
+    this.scrollOffset = calcularScrollOffset(
+      this.cursorFilaIdx,
+      this.scrollOffset,
+      VIEWPORT_ROWS,
+      this.filas.length,
+    );
+  }
+
+  private actualizarFlechas(): void {
+    const enIndice = this.vista === 'indice';
+    this.flechaArriba.setVisible(enIndice && this.scrollOffset > 0);
+    const maxOffset = Math.max(0, this.filas.length - VIEWPORT_ROWS);
+    this.flechaAbajo.setVisible(enIndice && this.scrollOffset < maxOffset);
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -169,6 +202,8 @@ export class CatalogScene extends Phaser.Scene {
     } else if (this.fichaEspecieId) {
       this.renderFicha(this.fichaEspecieId);
     }
+
+    this.actualizarFlechas();
   }
 
   private ui<T extends Phaser.GameObjects.GameObject>(obj: T): T {
@@ -234,23 +269,6 @@ export class CatalogScene extends Phaser.Scene {
         }).setOrigin(1, 0),
       );
     });
-
-    // Indicadores de scroll
-    if (this.scrollOffset > 0) {
-      this.ui(
-        this.add.text(GAME_WIDTH / 2, LIST_Y0 - 2, '▲', {
-          fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
-        }).setOrigin(0.5, 1),
-      );
-    }
-    const maxOffset = Math.max(0, this.filas.length - VIEWPORT_ROWS);
-    if (this.scrollOffset < maxOffset) {
-      this.ui(
-        this.add.text(GAME_WIDTH / 2, FOOTER_Y - 2, '▼', {
-          fontFamily: FONT, fontSize: '6px', color: PALETA_HEX.oscuro,
-        }).setOrigin(0.5, 1),
-      );
-    }
 
     this.ui(this.add.rectangle(0, FOOTER_Y - 12, GAME_WIDTH, 1, 0x0f380f).setOrigin(0, 0));
     this.ui(

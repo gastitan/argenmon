@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PALETA_HEX, SCENE_KEYS, FONT } from '@/config';
-import { BATTLE_LAYOUT } from '@/config/layout';
+import { BATTLE_LAYOUT, CANVAS } from '@/config/layout';
 import { Criatura } from '@/entities/Criatura';
 import { ESPECIES, calcularHP } from '@/data/creatures';
 import type { EspecieId } from '@/data/creatures';
@@ -21,6 +21,11 @@ import { OlvidarMenu } from '@/ui/OlvidarMenu';
 import { HpBar } from '@/ui/HpBar';
 import type { BattleConfig } from '@/data/trainers';
 import { encontrarEntrenador } from '@/data/trainers';
+
+const FADE_IN_MS = 250;
+const FADE_OUT_MS = 225;
+const DEPTH_DERROTA = 400;
+const DEPTH_FADE_OUT = 500;
 
 type FaseUI = 'animando' | 'menu' | 'movimientos' | 'trampa' | 'equipo' | 'olvidar' | 'idle';
 
@@ -75,13 +80,7 @@ export class BattleScene extends Phaser.Scene {
     this.equipoJugador = equipo;
 
     if (!hayAlgunaViva(this.equipoJugador)) {
-      this.dialogo = new DialogBox(this);
-      this.faseUI = 'animando';
-      this.dialogo.mostrar('¡No tenés criaturas en condiciones de pelear!', () => {
-        this.dialogo.mostrar('Visitá al Almacenero.', () => {
-          this.scene.start(SCENE_KEYS.Overworld);
-        });
-      });
+      this.mostrarOverlayDerrota();
       return;
     }
 
@@ -107,6 +106,21 @@ export class BattleScene extends Phaser.Scene {
 
     const eventos = this.sistema.iniciar();
     this.procesarEventos(eventos, () => this.mostrarMenu());
+
+    // Fade-in corre en paralelo con procesarEventos — sin pausa muerta.
+    const fadeOverlay = this.add
+      .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(300)
+      .setAlpha(1);
+    this.tweens.add({
+      targets: fadeOverlay,
+      alpha: 0,
+      duration: FADE_IN_MS,
+      ease: 'Linear',
+      onComplete: () => fadeOverlay.destroy(),
+    });
   }
 
   update(): void {
@@ -452,6 +466,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (resultado === 'derrota') {
+      this.mostrarOverlayDerrota();
+      return;
+    }
+
     const rival = this.sistema.estado.rival;
 
     let mensajeCaptura = `¡${rival.especie.nombre} fue capturado!`;
@@ -526,6 +545,28 @@ export class BattleScene extends Phaser.Scene {
       } else {
         this.guardarYSalir(resultado);
       }
+    });
+  }
+
+  private mostrarOverlayDerrota(): void {
+    this.faseUI = 'animando';
+    this.add
+      .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH_DERROTA);
+    this.add
+      .text(CANVAS.WIDTH / 2, CANVAS.HEIGHT / 2, 'Te quedaste sin criaturas.\nVolvés con la bióloga.', {
+        fontFamily: FONT,
+        fontSize: '8px',
+        color: PALETA_HEX.clarisimo,
+        align: 'center',
+      })
+      .setOrigin(0.5, 0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH_DERROTA + 1);
+    this.input.keyboard!.once('keydown-Z', () => {
+      this.guardarYSalir('derrota');
     });
   }
 
@@ -664,6 +705,20 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
     }
-    this.scene.start(SCENE_KEYS.Overworld);
+    const fadeOut = this.add
+      .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH_FADE_OUT)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: fadeOut,
+      alpha: 1,
+      duration: FADE_OUT_MS,
+      ease: 'Linear',
+      onComplete: () => {
+        this.scene.start(SCENE_KEYS.Overworld, { desdeBatalla: true });
+      },
+    });
   }
 }

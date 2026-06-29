@@ -5,6 +5,7 @@ import {
   biomaDeEspecie,
   especiesPorBioma,
   biomasDesbloqueados,
+  calcularScrollOffset,
 } from '@/data/loaders/catalogHelpers';
 import { ESPECIES } from '@/data/loaders/loadCreatures';
 import { EspeciesArraySchema } from '@/data/schemas/creature.schema';
@@ -193,6 +194,54 @@ describe('biomasDesbloqueados', () => {
   it('devuelve array vacío si ningún bioma está desbloqueado', () => {
     const result = biomasDesbloqueados('bioma_inexistente', () => false, BIOMES);
     expect(result).toHaveLength(0);
+  });
+});
+
+// ── calcularScrollOffset — lógica de scroll pura ────────────────────────────
+
+describe('calcularScrollOffset', () => {
+  it('test 1 — caso real Pampa: totalFilas < viewportRows, offset siempre 0', () => {
+    // 12 filas (1 separador + 11 criaturas), viewport 14 — sin overflow en ninguna posición
+    for (let cursor = 0; cursor < 12; cursor++) {
+      expect(calcularScrollOffset(cursor, 0, 14, 12)).toBe(0);
+    }
+  });
+
+  it('test 2 — cruce del borde inferior: offset ancla abajo', () => {
+    // viewport 6, cursor en 7 (fuera de la ventana 0..5): offset = 7 - 6 + 1 = 2
+    expect(calcularScrollOffset(7, 0, 6, 20)).toBe(2);
+  });
+
+  it('test 3 — vuelta arriba: cursor sube por encima de la ventana, offset ancla arriba', () => {
+    // scrollOffset 5, viewport 6, cursor en 3 (por encima de la ventana 5..10)
+    expect(calcularScrollOffset(3, 5, 6, 20)).toBe(3);
+  });
+
+  it('test 4 — salto de más de una fila cruzando el borde: offset cubre el salto completo', () => {
+    // Simula cursor saltando sobre dos filas ??? de posición 4 a 7 (sale de ventana 0..5)
+    expect(calcularScrollOffset(7, 0, 6, 20)).toBe(2);
+    // Salto grande: de 0 a 10
+    expect(calcularScrollOffset(10, 0, 6, 20)).toBe(5);
+  });
+
+  it('test 5 — límite inferior: offset nunca negativo', () => {
+    expect(calcularScrollOffset(0, 0, 6, 20)).toBe(0);
+  });
+
+  it('test 6 — límite superior: offset nunca mayor que max(0, totalFilas - viewportRows)', () => {
+    // totalFilas 20, viewportRows 6, maxOffset = 14
+    // cursor en la última fila (19): 19 - 6 + 1 = 14 = maxOffset
+    expect(calcularScrollOffset(19, 0, 6, 20)).toBe(14);
+  });
+
+  it('test 7 — posición intermedia estable: cursor dentro de la ventana, offset no cambia', () => {
+    // scrollOffset 3, viewport 6 → ventana 3..8; cursor en 5 (dentro)
+    expect(calcularScrollOffset(5, 3, 6, 20)).toBe(3);
+  });
+
+  it('test 8 — cursorIdx < 0: devuelve el offset actual sin cambio', () => {
+    expect(calcularScrollOffset(-1, 4, 6, 20)).toBe(4);
+    expect(calcularScrollOffset(-1, 0, 6, 12)).toBe(0);
   });
 });
 

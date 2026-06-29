@@ -71,12 +71,19 @@ export const MENU_LAYOUT = {
 export const CATALOG_LAYOUT = {
   // Vista índice
   TITLE_Y: 4,
-  LIST_Y0: 22,
+  LIST_Y0: 28,
   LIST_ITEM_H: 14,
   VIEWPORT_ROWS: 14,
   CURSOR_X: 4,
   TEXT_X: 14,
   FOOTER_Y: 228,
+  SCROLL_ARROW_UP_X: 160,
+  SCROLL_ARROW_UP_Y: 19,
+  SCROLL_ARROW_DOWN_X: 160,
+  SCROLL_ARROW_DOWN_Y: 216,
+  SCROLL_ARROW_FONT_SIZE: '8px',
+  SCROLL_BLINK_DURATION: 450,
+  SCROLL_BLINK_ALPHA_MIN: 0.2,
 
   // Vista ficha
   FICHA_SPRITE_CX: 40,   // centro x del sprite 64×64 (x=8..72)

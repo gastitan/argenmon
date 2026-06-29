@@ -97,6 +97,26 @@ export function especiesPorBioma(especieIds: string[]): Map<string, string[]> {
 // Precomputado al cargar el módulo — depende solo de datos JSON estáticos.
 export const MAPA_ESPECIES_POR_BIOMA: Map<string, string[]> = especiesPorBioma(Object.keys(ESPECIES));
 
+// Calcula el nuevo scrollOffset dado el cursor, el offset actual, el tamaño del viewport
+// y el total de filas. Función pura: enteros adentro, entero afuera.
+// Invariantes: resultado en [0, max(0, totalFilas - viewportRows)].
+export function calcularScrollOffset(
+  cursorIdx: number,
+  scrollOffsetActual: number,
+  viewportRows: number,
+  totalFilas: number,
+): number {
+  if (cursorIdx < 0) return scrollOffsetActual;
+  let offset = scrollOffsetActual;
+  if (cursorIdx < offset) {
+    offset = cursorIdx;
+  } else if (cursorIdx >= offset + viewportRows) {
+    offset = cursorIdx - viewportRows + 1;
+  }
+  const maxOffset = Math.max(0, totalFilas - viewportRows);
+  return Math.max(0, Math.min(offset, maxOffset));
+}
+
 // Lista de biomaIds desbloqueados para el jugador: el bioma actual + los completados.
 // Función pura para facilitar tests.
 export function biomasDesbloqueados(
