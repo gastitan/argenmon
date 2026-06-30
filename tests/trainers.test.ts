@@ -86,7 +86,7 @@ describe('Peones de la Estancia', () => {
     expect(t.direccion).toBe('right');
     expect(t.visionTiles).toBe(1);
     expect(t.equipo).toHaveLength(2);
-    expect(t.equipo[0].especieId).toBe('mara');
+    expect(t.equipo[0].especieId).toBe('liebre');
     expect(t.equipo[0].nivel).toBe(12);
     expect(t.equipo[1].especieId).toBe('vizcacha');
     expect(t.equipo[1].nivel).toBe(13);
@@ -117,6 +117,7 @@ describe('Peones de la Estancia', () => {
 describe('modoActivacion — schema', () => {
   const baseTrainer = {
     id: 'test',
+    biomaId: 'pampa',
     nombre: 'Test',
     tileX: 0,
     tileY: 0,

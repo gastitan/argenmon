@@ -1,0 +1,37 @@
+{
+  "pampa": {
+    "tiles": [
+      { "key": "tile_pasto_bajo",    "path": "assets/raw_sprites/tilesets/pasto_1.png" },
+      { "key": "tile_pasto_alto",    "path": "assets/raw_sprites/tilesets/pasto_alto_1.png" },
+      { "key": "tile_agua",          "path": "assets/raw_sprites/tilesets/agua_1.png" },
+      { "key": "tile_vereda",        "path": "assets/raw_sprites/tilesets/vereda.png" },
+      { "key": "tile_monte",         "path": "assets/raw_sprites/tilesets/monte.png" },
+      { "key": "tile_tierra_pelada", "path": "assets/raw_sprites/tilesets/tierra_pelada.png" },
+      { "key": "tile_camino",        "path": "assets/raw_sprites/tilesets/camino_tierra.png" },
+      { "key": "tile_orilla",        "path": "assets/raw_sprites/tilesets/orilla.png" },
+      { "key": "tile_orilla_2",      "path": "assets/raw_sprites/tilesets/orilla-2.png" }
+    ],
+    "arboles": [
+      { "key": "arbol_ombu",      "path": "assets/raw_sprites/tilesets/ombu.png" },
+      { "key": "arbol_ceibo",     "path": "assets/raw_sprites/tilesets/ceibo.png" },
+      { "key": "arbol_algarrobo", "path": "assets/raw_sprites/tilesets/algarrobo.png" }
+    ],
+    "worldObjects": [
+      { "key": "rancho_a",         "path": "assets/sprites/buildings/rancho_a.png" },
+      { "key": "rancho_b",         "path": "assets/sprites/buildings/rancho_b.png" },
+      { "key": "almacen",          "path": "assets/sprites/buildings/almacen.png" },
+      { "key": "escuela",          "path": "assets/sprites/buildings/escuela.png" },
+      { "key": "casona_estancia",  "path": "assets/sprites/buildings/estancia.png" },
+      { "key": "tranquera_malvi",  "path": "assets/sprites/props/tranquera.png" },
+      { "key": "cerco_vertical",   "path": "assets/sprites/props/cerco-vertical.png" },
+      { "key": "cerco_horizontal", "path": "assets/sprites/props/cerco-horizontal.png" },
+      { "key": "iglesia",          "path": "assets/sprites/buildings/iglesia.png" },
+      { "key": "veterinaria",      "path": "assets/sprites/buildings/veterinaria.png" }
+    ],
+    "customs": [
+      { "key": "npc_capataz", "path": "assets/sprites/characters/capataz.png" },
+      { "key": "npc_peon_2",  "path": "assets/sprites/characters/peon_2.png" },
+      { "key": "npc_peon_3",  "path": "assets/sprites/characters/peon_3.png" }
+    ]
+  }
+}

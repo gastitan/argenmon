@@ -1,0 +1,11 @@
+{
+  "pampa": {
+    "id": "pampa",
+    "nombre": "Pampa húmeda",
+    "jefe": "capataz",
+    "flagCompletado": "biome.pampa_completed",
+    "siguienteBioma": null,
+    "respawn": { "x": 2, "y": 15 },
+    "mapa": "map_pampa.json"
+  }
+}

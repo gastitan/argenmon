@@ -69,13 +69,27 @@ export const MENU_LAYOUT = {
 } as const;
 
 export const CATALOG_LAYOUT = {
-  COLS: 2,
-  CELL_W: 154,        // paso entre columnas; celda real = 150px de ancho
-  CELL_H: 60,         // paso entre filas; celda real = 56px de alto
-  START_X: 6,
-  START_Y: 36,
-  TITLE_Y: 8,
-  SUBTITLE_Y: 22,
-  FOOTER_OFFSET_FROM_BOTTOM: 20,
-  FOOTER2_OFFSET_FROM_BOTTOM: 10,
+  // Vista índice
+  TITLE_Y: 4,
+  LIST_Y0: 28,
+  LIST_ITEM_H: 14,
+  VIEWPORT_ROWS: 14,
+  CURSOR_X: 4,
+  TEXT_X: 14,
+  FOOTER_Y: 228,
+  SCROLL_ARROW_UP_X: 160,
+  SCROLL_ARROW_UP_Y: 19,
+  SCROLL_ARROW_DOWN_X: 160,
+  SCROLL_ARROW_DOWN_Y: 216,
+  SCROLL_ARROW_FONT_SIZE: '8px',
+  SCROLL_BLINK_DURATION: 450,
+  SCROLL_BLINK_ALPHA_MIN: 0.2,
+
+  // Vista ficha
+  FICHA_SPRITE_CX: 40,   // centro x del sprite 64×64 (x=8..72)
+  FICHA_SPRITE_CY: 56,   // centro y del sprite 64×64 (y=24..88)
+  FICHA_SPRITE_SIZE: 64,
+  FICHA_INFO_X: 80,
+  FICHA_SEP_Y: 96,
+  FICHA_DESC_Y: 104,
 } as const;

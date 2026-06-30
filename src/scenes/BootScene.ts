@@ -1,66 +1,51 @@
 import Phaser from 'phaser';
 import { SCENE_KEYS, PALETA, TILE_SIZE } from '@/config';
 import { CHARACTER_SPRITES } from '@/data/loaders/loadCharacterSprites';
+import { BIOMES } from '@/data/loaders/loadBiomes';
+import { ASSETS_POR_BIOMA, derivarEspeciesDelBioma } from '@/data/loaders/loadBiomeAssets';
+import { ESPECIES } from '@/data/loaders/loadCreatures';
 
-/**
- * Genera placeholders gráficos en lugar de cargar assets externos.
- * Cumple con el CLAUDE.md: solo se usan los 4 colores de la paleta GB.
- */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.Boot);
   }
 
   preload(): void {
-    // CREATURES
-    this.load.image('sprite_hornero', 'assets/sprites/hornero.png');
-    this.load.image('sprite_yarara', 'assets/sprites/yarara.png');
-    this.load.image('sprite_mara', 'assets/sprites/mara.png');
-    this.load.image('sprite_peludo', 'assets/sprites/peludo.png');
-    this.load.image('sprite_nandu', 'assets/sprites/nandu.png');
-    this.load.image('sprite_vizcacha', 'assets/sprites/vizcacha.png');
-    this.load.image('sprite_dogo', 'assets/sprites/dogo.png');
-    this.load.image('sprite_jabali', 'assets/sprites/jabali.png');
-    this.load.image('sprite_coipo', 'assets/sprites/coipo.png');
-    this.load.image('sprite_zorro', 'assets/sprites/zorro.png');
-    this.load.image('sprite_ciervo', 'assets/sprites/ciervo.png');
-    // PLAYER
-    this.load.image('player_sprite', 'assets/sprites/player.png');
-    // NPC sprites del catálogo genérico
+    this.load.on('loaderror', (file: Phaser.Loader.File) => {
+      console.error(`[BootScene] Error cargando asset: key="${file.key}" url="${file.url}"`);
+    });
+
+    // GLOBAL — transversal a todos los biomas
+    this.load.image('player_sprite', 'assets/sprites/characters/player.png');
+    this.load.spritesheet('joaquin_walk', 'assets/sprites/characters/player_walk.png', { frameWidth: 16, frameHeight: 16 });
     for (const sprite of CHARACTER_SPRITES) {
       this.load.image(sprite.spriteKey, `assets/raw_sprites/characters/${sprite.spriteKey}.png`);
     }
-    // NPCs custom (no están en el catálogo: sprites únicos o no migrados)
-    this.load.image('npc_capataz', 'assets/sprites/capataz.png');
-    this.load.image('npc_peon_2', 'assets/sprites/peon_2.png');
-    this.load.image('npc_peon_3', 'assets/sprites/peon_3.png');
-    // TEST: pasto_1.png pintado a mano, evaluación visual antes de pintar las otras variantes.
-    this.load.image('tile_pasto_bajo', 'assets/raw_sprites/tilesets/pasto_1.png');
-    // TEST: pasto_alto_1.png pintado a mano, evaluación visual.
-    this.load.image('tile_pasto_alto', 'assets/raw_sprites/tilesets/pasto_alto_1.png');
-    // TEST: agua_1.png pintado a mano. Último tile base de Pampa.
-    this.load.image('tile_agua', 'assets/raw_sprites/tilesets/agua_1.png');
-    this.load.image('tile_vereda', 'assets/raw_sprites/tilesets/vereda.png');
-    this.load.image('tile_monte', 'assets/raw_sprites/tilesets/monte.png');
-    this.load.image('tile_tierra_pelada', 'assets/raw_sprites/tilesets/tierra_pelada.png');
-    this.load.image('tile_camino', 'assets/raw_sprites/tilesets/camino_tierra.png');
-    this.load.image('tile_orilla', 'assets/raw_sprites/tilesets/orilla.png');
-    this.load.image('tile_orilla_2', 'assets/raw_sprites/tilesets/orilla-2.png');
-    // TREES
-    this.load.image('arbol_ombu', 'assets/raw_sprites/tilesets/ombu.png');
-    this.load.image('arbol_ceibo', 'assets/raw_sprites/tilesets/ceibo.png');
-    this.load.image('arbol_algarrobo', 'assets/raw_sprites/tilesets/algarrobo.png');
-    // WORLD OBJECTS
-    this.load.image('rancho_a', 'assets/sprites/rancho_a.png');
-    this.load.image('rancho_b', 'assets/sprites/rancho_b.png');
-    this.load.image('almacen', 'assets/sprites/almacen.png');
-    this.load.image('escuela', 'assets/sprites/escuela.png');
-    this.load.image('casona_estancia', 'assets/sprites/estancia.png');
-    this.load.image('tranquera_malvi', 'assets/sprites/tranquera.png');
-    this.load.image('cerco_vertical', 'assets/sprites/cerco-vertical.png');
-    this.load.image('cerco_horizontal', 'assets/sprites/cerco-horizontal.png');
-    this.load.image('iglesia', 'assets/sprites/iglesia.png');
-    this.load.image('veterinaria', 'assets/sprites/veterinaria.png');
+
+    // POR BIOMA — recorre todos los biomas declarados (hoy solo Pampa).
+    // Para agregar lazy load en el futuro: reemplazar Object.keys(BIOMES) por [biomaActual].
+    // Phaser deduplica por key internamente, no hace falta un Set manual.
+    for (const biomaId of Object.keys(BIOMES)) {
+      const assets = ASSETS_POR_BIOMA[biomaId];
+      if (!assets) continue;
+
+      for (const a of assets.tiles)        this.load.image(a.key, a.path);
+      for (const a of assets.arboles)      this.load.image(a.key, a.path);
+      for (const a of assets.worldObjects) this.load.image(a.key, a.path);
+      for (const a of assets.customs)      this.load.image(a.key, a.path);
+
+      for (const especieId of derivarEspeciesDelBioma(biomaId)) {
+        const especie = ESPECIES[especieId];
+        if (!especie) {
+          throw new Error(
+            `[BootScene] especie derivada sin datos en ESPECIES: "${especieId}" (bioma: ${biomaId})`,
+          );
+        }
+        const { spriteKey } = especie;
+        this.load.image(spriteKey, `assets/sprites/creatures/${spriteKey.replace('sprite_', '')}.png`);
+      }
+    }
+
     this.crearTileset();
   }
 
@@ -76,7 +61,6 @@ export class BootScene extends Phaser.Scene {
     ctx.clearRect(0, 0, TILE_SIZE, TILE_SIZE);
     ctx.drawImage(pastoImg, 0, 0, TILE_SIZE, TILE_SIZE);
 
-    // TEST: pasto_alto_1.png pintado a mano, evaluación visual.
     const pastoAltoImg = this.textures.get('tile_pasto_alto').getSourceImage() as HTMLImageElement;
     ctx.clearRect(TILE_SIZE, 0, TILE_SIZE, TILE_SIZE);
     ctx.drawImage(pastoAltoImg, TILE_SIZE, 0, TILE_SIZE, TILE_SIZE);
@@ -84,7 +68,6 @@ export class BootScene extends Phaser.Scene {
     ctx.clearRect(TILE_SIZE * 2, 0, TILE_SIZE, TILE_SIZE);
     ctx.drawImage(pastoImg, TILE_SIZE * 2, 0, TILE_SIZE, TILE_SIZE);
 
-    // TEST: agua_1.png pintado a mano. Último tile base de Pampa.
     const aguaImg = this.textures.get('tile_agua').getSourceImage() as HTMLImageElement;
     ctx.clearRect(TILE_SIZE * 3, 0, TILE_SIZE, TILE_SIZE);
     ctx.drawImage(aguaImg, TILE_SIZE * 3, 0, TILE_SIZE, TILE_SIZE);

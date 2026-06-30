@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { PALETA_HEX, SCENE_KEYS, TILE_SIZE, FONT } from '@/config';
-import { OVERWORLD_LAYOUT } from '@/config/layout';
+import { CANVAS, OVERWORLD_LAYOUT } from '@/config/layout';
 import { Player } from '@/entities/Player';
-import { ARBOLES, mapaPampaNumeros, getTileData } from '@/data/maps';
+import { getArboles, getMapaNumeros, getTileData } from '@/data/maps';
 import { GameState } from '@/state/GameState';
 import { ESPECIES } from '@/data/creatures';
 import { DATOS_ENTRENADORES } from '@/data/trainers';
-import type { DatosEntrenador } from '@/data/trainers';
+import type { BattleConfig, DatosEntrenador } from '@/data/trainers';
 import { DATOS_CIVILES } from '@/data/loaders/loadCivilians';
 import type { DatosCivil } from '@/data/loaders/loadCivilians';
 import { TRAMPAS } from '@/data/items';
@@ -17,6 +17,8 @@ import { crearRNG } from '@/utils/rng';
 import type { RNG } from '@/utils/rng';
 
 const TILE_AGUA = 3;
+const FADE_OUT_MS = 225;
+const FADE_IN_RETURN_MS = 250;
 
 const COLOR_ENTRENADOR = 0x306230;
 
@@ -42,9 +44,14 @@ export class OverworldScene extends Phaser.Scene {
   private tilesObjetosMundo = new Set<string>();
   private pasosSinGuardar = 0;
   private dialogoActivo = false;
+  private desdeBatalla = false;
 
   constructor() {
     super(SCENE_KEYS.Overworld);
+  }
+
+  init(data?: { desdeBatalla?: boolean }): void {
+    this.desdeBatalla = data?.desdeBatalla === true;
   }
 
   create(): void {
@@ -58,7 +65,7 @@ export class OverworldScene extends Phaser.Scene {
     this.rng = crearRNG(Math.floor(Math.random() * 0xffffffff));
 
     this.map = this.make.tilemap({
-      data: mapaPampaNumeros,
+      data: getMapaNumeros(GameState.datos.biomaActual),
       tileWidth: TILE_SIZE,
       tileHeight: TILE_SIZE,
     });
@@ -106,12 +113,28 @@ export class OverworldScene extends Phaser.Scene {
     });
 
     this.input.keyboard?.on('keydown-Z', () => {
-      if (!this.dialogoActivo) this.intentarInteraccionAdyacente();
+      if (!this.dialogoActivo) this.intentarInteraccionEnfrente();
     });
 
     this.events.on('player-step', (tx: number, ty: number) => {
       this.alPisar(tx, ty);
     });
+
+    if (this.desdeBatalla) {
+      const fadeIn = this.add
+        .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(2000)
+        .setAlpha(1);
+      this.tweens.add({
+        targets: fadeIn,
+        alpha: 0,
+        duration: FADE_IN_RETURN_MS,
+        ease: 'Linear',
+        onComplete: () => fadeIn.destroy(),
+      });
+    }
   }
 
   update(_time: number, delta: number): void {
@@ -124,7 +147,7 @@ export class OverworldScene extends Phaser.Scene {
   private crearArboles(): void {
     const ARBOL_BASELINE_OFFSET = 6;
     const variantes = ['arbol_ombu', 'arbol_ceibo', 'arbol_algarrobo'] as const;
-    for (const key of ARBOLES) {
+    for (const key of getArboles(GameState.datos.biomaActual)) {
       const [x, y] = key.split(',').map(Number);
       this.tilesObjetosMundo.add(key);
       this.tilesObjetosMundo.add(`${x},${y - 1}`);
@@ -183,26 +206,20 @@ export class OverworldScene extends Phaser.Scene {
 
   // ── Interacción adyacente (civiles y entrenadores modo diálogo) ────────────
 
-  private intentarInteraccionAdyacente(): void {
+  private intentarInteraccionEnfrente(): void {
     const { x: px, y: py } = this.player.posicionTile;
-    const adyacentes = [
-      { x: px, y: py - 1 },
-      { x: px, y: py + 1 },
-      { x: px - 1, y: py },
-      { x: px + 1, y: py },
-    ];
+    const dir = this.player.direccion;
+    const fx = dir === 'left' ? px - 1 : dir === 'right' ? px + 1 : px;
+    const fy = dir === 'up'   ? py - 1 : dir === 'down'  ? py + 1 : py;
 
     for (const marcador of this.marcadoresCiviles) {
-      const { tileX, tileY } = marcador.datos;
-      if (adyacentes.some((a) => a.x === tileX && a.y === tileY)) {
-        this.mostrarDialogoCivil(marcador.datos);
-        return;
-      }
+      if (marcador.datos.tileX !== fx || marcador.datos.tileY !== fy) continue;
+      this.mostrarDialogoCivil(marcador.datos);
+      return;
     }
 
     for (const marcador of this.marcadores) {
-      const { tileX, tileY } = marcador.datos;
-      if (!adyacentes.some((a) => a.x === tileX && a.y === tileY)) continue;
+      if (marcador.datos.tileX !== fx || marcador.datos.tileY !== fy) continue;
 
       if (marcador.derrotado) {
         this.mostrarDialogoTrainerDerrotado(marcador.datos);
@@ -285,9 +302,9 @@ export class OverworldScene extends Phaser.Scene {
   private alPisar(tx: number, ty: number): void {
     this.pasosSinGuardar++;
     GameState.incrementarContador('stats.steps_walked');
+    GameState.actualizarPosicion(tx, ty);
     if (this.pasosSinGuardar >= 10) {
       this.pasosSinGuardar = 0;
-      GameState.actualizarPosicion(tx, ty);
       GameState.guardar();
     }
 
@@ -302,14 +319,14 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     // Verificar encuentro wild según zoneId y tipo de tile
-    const tileData = getTileData(tx, ty);
+    const biomaActual = GameState.datos.biomaActual;
+    const tileData = getTileData(tx, ty, biomaActual);
     if (tileData && (tileData.terreno === 'pasto_alto' || tileData.terreno === 'monte' || tileData.terreno === 'orilla' || tileData.terreno === 'orilla-2')) {
-      const zoneId = (tileData.terreno === 'orilla' || tileData.terreno === 'orilla-2') ? 'pampa_orilla' : tileData.zoneId;
+      const zoneId = (tileData.terreno === 'orilla' || tileData.terreno === 'orilla-2') ? `${biomaActual}_orilla` : tileData.zoneId;
       const tipoTileNorm = tileData.terreno === 'orilla-2' ? 'orilla' : tileData.terreno;
-      const resultado = intentarEncuentro(zoneId, tipoTileNorm, this.rng);
+      const resultado = intentarEncuentro(biomaActual, zoneId, tipoTileNorm, this.rng);
       if (resultado) {
-        GameState.marcarVisto(resultado.especieId);
-        this.scene.start(SCENE_KEYS.Battle, { tipo: 'wild', ...resultado });
+        this.irABatalla({ tipo: 'wild', ...resultado });
         return;
       }
       this.debugText.setText(`${tileData.terreno} (${tx},${ty}) zona:${zoneId}`);
@@ -339,7 +356,7 @@ export class OverworldScene extends Phaser.Scene {
 
   private iniciarBatallaEntrenador(datos: DatosEntrenador): void {
     const comenzar = () => {
-      this.scene.start(SCENE_KEYS.Battle, { tipo: 'entrenador', entrenadorId: datos.id });
+      this.irABatalla({ tipo: 'entrenador', entrenadorId: datos.id });
     };
 
     if (datos.dialogoPreBatalla) {
@@ -502,6 +519,25 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
+
+  private irABatalla(data: BattleConfig): void {
+    this.dialogoActivo = true;
+    const overlay = this.add
+      .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(2000)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: overlay,
+      alpha: 1,
+      duration: FADE_OUT_MS,
+      ease: 'Linear',
+      onComplete: () => {
+        this.scene.start(SCENE_KEYS.Battle, data);
+      },
+    });
+  }
 
   private esBloqueado(tx: number, ty: number): boolean {
     if (tx < 0 || ty < 0 || tx >= this.map.width || ty >= this.map.height) return true;

@@ -361,5 +361,49 @@
     "pp": 15,
     "prioridad": 0,
     "efecto": null
+  },
+  {
+    "id": "pisada_veloz",
+    "nombre": "Pisada Veloz",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 40,
+    "precision": 100,
+    "pp": 30,
+    "prioridad": 1,
+    "efecto": null
+  },
+  {
+    "id": "coz",
+    "nombre": "Coz",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 55,
+    "precision": 95,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": null
+  },
+  {
+    "id": "galope",
+    "nombre": "Galope",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 65,
+    "precision": 90,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": null
+  },
+  {
+    "id": "patada_voladora",
+    "nombre": "Patada Voladora",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 80,
+    "precision": 85,
+    "pp": 15,
+    "prioridad": 0,
+    "efecto": null
   }
 ]

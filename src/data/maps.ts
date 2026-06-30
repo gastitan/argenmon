@@ -1,5 +1,5 @@
 /**
- * Mapa de la Pampa — datos en src/data/json/map_pampa.json.
+ * Datos del mapa resueltos desde el bioma activo (biomes.json → campo mapa).
  * Editá el mapa visualmente en http://localhost:5173/map-editor (solo en dev).
  *
  * Zonas por X:
@@ -26,19 +26,11 @@
  * La colisión se registra en tilesObjetosMundo (OverworldScene), igual que edificios.
  */
 
-import mapJsonData from './json/map_pampa.json';
+import mapPampaJson from './json/map_pampa.json';
+import { getBiome } from '@/data/loaders/loadBiomes';
+import type { TipoTerreno } from '@/data/tile_types';
 
-export type TipoTerreno =
-  | 'pasto'
-  | 'pasto_alto'
-  | 'agua'
-  | 'arbol'
-  | 'monte'
-  | 'orilla'
-  | 'orilla-2'
-  | 'tierra_pelada'
-  | 'camino'
-  | 'vereda';
+export type { TipoTerreno } from '@/data/tile_types';
 
 export type ZoneId =
   | 'pampa_entrada'
@@ -72,41 +64,70 @@ export function terrenoToTileIndex(terreno: TipoTerreno): number {
     case 'camino':        return 7;
     case 'orilla':        return 8;
     case 'orilla-2':      return 9;
-    default:              return 0;  // pasto, arbol (fallback), etc.
+    default:              return 0;
   }
 }
 
-// ── Capa de árboles (separada del terreno base) ───────────────────────────────
-// Soporta formato nuevo (campo trees en JSON) y formato viejo (arbol en tiles).
 type MapJson = { tiles: string[][]; trees?: { x: number; y: number }[] };
-const _json = mapJsonData as unknown as MapJson;
 
-const _arbolesSet = new Set<string>();
-if (_json.trees) {
-  for (const { x, y } of _json.trees) _arbolesSet.add(`${x},${y}`);
-} else {
-  _json.tiles.forEach((row, y) => row.forEach((t, x) => {
-    if (t === 'arbol') _arbolesSet.add(`${x},${y}`);
-  }));
+const MAP_REGISTRY: Record<string, MapJson> = {
+  'map_pampa.json': mapPampaJson as unknown as MapJson,
+};
+
+type BiomeMapCache = {
+  mapa: TileData[][];
+  arboles: ReadonlySet<string>;
+  numeros: number[][];
+};
+
+const _cache: Map<string, BiomeMapCache> = new Map();
+
+function getDatosMapa(biomaId: string): BiomeMapCache {
+  const cached = _cache.get(biomaId);
+  if (cached) return cached;
+
+  const biome = getBiome(biomaId);
+  const json = MAP_REGISTRY[biome.mapa];
+  if (!json) {
+    throw new Error(`[maps] Archivo de mapa "${biome.mapa}" no encontrado para bioma "${biomaId}".`);
+  }
+
+  const arbolesSet = new Set<string>();
+  if (json.trees) {
+    for (const { x, y } of json.trees) arbolesSet.add(`${x},${y}`);
+  } else {
+    json.tiles.forEach((row, y) => row.forEach((t, x) => {
+      if (t === 'arbol') arbolesSet.add(`${x},${y}`);
+    }));
+  }
+
+  const mapa: TileData[][] = json.tiles.map((fila, y) =>
+    fila.map((terreno, x) => ({
+      terreno: (arbolesSet.has(`${x},${y}`) ? 'arbol' : terreno) as TipoTerreno,
+      zoneId: zoneForX(x),
+    }))
+  );
+
+  const numeros: number[][] = json.tiles.map((fila) =>
+    fila.map((t) => terrenoToTileIndex(t as TipoTerreno))
+  );
+
+  const result: BiomeMapCache = { mapa, arboles: arbolesSet as ReadonlySet<string>, numeros };
+  _cache.set(biomaId, result);
+  return result;
 }
 
-/** Set de posiciones "x,y" que tienen árbol. Usado por OverworldScene para sprites y colisión. */
-export const ARBOLES: ReadonlySet<string> = _arbolesSet;
+/** Array numérico para el tilemap de Phaser del bioma dado. */
+export function getMapaNumeros(biomaId: string): number[][] {
+  return getDatosMapa(biomaId).numeros;
+}
 
-export const MAPA_PAMPA: TileData[][] = _json.tiles.map(
-  (fila, y) => fila.map((terreno, x) => ({
-    terreno: (_arbolesSet.has(`${x},${y}`) ? 'arbol' : terreno) as TipoTerreno,
-    zoneId: zoneForX(x),
-  }))
-);
+/** Set de posiciones "x,y" que tienen árbol en el bioma dado. */
+export function getArboles(biomaId: string): ReadonlySet<string> {
+  return getDatosMapa(biomaId).arboles;
+}
 
-/** Array numérico para el tilemap de Phaser. Usa el terreno BASE (sin arbol → índice propio),
- *  de modo que el tile visual refleja el suelo real debajo del árbol. */
-export const mapaPampaNumeros: number[][] = _json.tiles.map((fila) =>
-  fila.map((t) => terrenoToTileIndex(t as TipoTerreno))
-);
-
-/** Devuelve el TileData en la posición (tx, ty) o undefined si está fuera de rango. */
-export function getTileData(tx: number, ty: number): TileData | undefined {
-  return MAPA_PAMPA[ty]?.[tx];
+/** Devuelve el TileData en (tx, ty) para el bioma dado, o undefined si está fuera de rango. */
+export function getTileData(tx: number, ty: number, biomaId: string): TileData | undefined {
+  return getDatosMapa(biomaId).mapa[ty]?.[tx];
 }

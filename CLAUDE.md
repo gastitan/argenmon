@@ -1,67 +1,91 @@
-# CLAUDE.md — Fauna Argentina (nombre tentativo)
+# CLAUDE.md — Criollos
 
-> Este archivo es el contexto persistente del proyecto. Claude Code lo lee automáticamente al inicio de cada sesión. Mantenelo actualizado a medida que el proyecto evoluciona.
+> Contexto persistente del proyecto. Claude Code lo lee al inicio de cada sesión. Mantenerlo actualizado a medida que el proyecto evoluciona.
 
 ---
 
 ## 1. Visión del proyecto
 
-Un RPG 2D por turnos estilo Pokémon GameBoy, donde el jugador explora ecosistemas argentinos capturando, criando y combatiendo con animales autóctonos. La estética visual emula auténticamente al Game Boy original (paleta de 4 colores verdes, resolución 160×144 o múltiplos, sprites 16×16 o 32×32).
+**Criollos** es un RPG 2D por turnos con vibe Game Boy, donde el jugador explora ecosistemas argentinos capturando, criando y combatiendo con animales autóctonos. El protagonista es **Joaquín**, un joven naturalista mochilero que arma su libreta de campo recorriendo el país.
 
-**Objetivo del prototipo actual:** una versión jugable de un único bioma (Pampa) con 6 criaturas, sistema de combate completo, captura, y exploración básica.
+**Estética:** "moderno con vibe retro", inspirada en la era Game Boy Advance. Paleta master de 20 colores, sprites 16×16 (personajes/tiles) y 96×96 (criaturas en combate), resolución lógica 320×240.
 
-**Filosofía de diseño:** autenticidad cultural argentina por encima de la imitación literal de Pokémon. El juego respeta a Nintendo: no usa nombres, sprites, ni mecánicas idénticas. Inspiración sí, copia no.
+**Filosofía de diseño:** autenticidad cultural argentina por encima de la imitación literal de Pokémon. Inspiración sí, copia no — no se usan nombres, sprites ni mecánicas idénticas a Nintendo. Cada bioma carga su propia voz regional (federal, no porteño-céntrica: "nacional y popular en sentido amplio").
 
----
+**Alcance:** juego completo de 6 biomas, 6–10 horas de juego, apuntado a adultos argentinos 30+ con nostalgia por la era Game Boy. La Pampa es el primer bioma (completo) y la base estructural del resto.
 
-## 2. Prioridades de desarrollo (en orden estricto)
-
-1. **Mecánicas de combate sólidas** — el corazón del juego, hay que pulirlo a fondo
-2. **Estética visual auténtica GameBoy** — paleta, dithering, animaciones limitadas a la ortodoxia 8-bit
-3. **Variedad y diseño de criaturas** — cada una debe sentirse distinta en combate
-4. **Mundo y exploración** — secundario al combate, suficiente para dar contexto
-5. **Historia y personajes** — mínima, solo lo necesario para motivar la aventura
-
-Cuando haya conflicto entre dos prioridades, gana la de número más bajo.
+**Modelo de negocio (decidido):** compra única premium con demo gratuita de la Pampa. F2P descartado por incompatible con la filosofía de diseño. El riesgo legal frente a Nintendo aumenta al monetizar — tenerlo presente.
 
 ---
 
-## 3. Stack técnico
+## 2. Los 6 biomas
+
+| Bioma | Estado |
+|-------|--------|
+| Pampa | ✅ Completo (funcional y visual), desplegado en itch.io (testing privado) |
+| Delta del Paraná | Próximo. Venado de las pampas reasignado acá como encuentro raro |
+| Chaco | Planeado |
+| Yungas | Planeado |
+| Cuyo | Planeado. Destino futuro de la mara |
+| Patagonia | Planeado. Destino futuro de la mara |
+
+La arquitectura es multi-bioma y data-driven: `biomes.json` es el registro central, la carga de mapas y las tablas de encuentro son por bioma, y `CatalogScene` escala por bioma.
+
+---
+
+## 3. Prioridades de desarrollo (orden estricto)
+
+1. **Mecánicas de combate sólidas** — el corazón del juego
+2. **Estética visual auténtica** — paleta, animación limitada estilo retro
+3. **Variedad y diseño de criaturas** — cada una distinta en combate
+4. **Mundo y exploración** — da contexto al combate
+5. **Historia y personajes** — mínima, "show don't tell"
+
+Ante conflicto entre prioridades, gana la de número más bajo.
+
+---
+
+## 4. Stack técnico
 
 - **Motor:** Phaser 3
-- **Lenguaje:** TypeScript
-- **Build tool:** Vite
-- **Editor de mapas:** Tiled (mapas exportados a JSON)
-- **Editor de sprites:** Aseprite o Piskel
-- **Control de versiones:** Git + GitHub
-- **Testing:** Vitest para lógica de combate (la matemática del daño debe estar testeada)
+- **Lenguaje:** TypeScript (`strict: true`, nada de `any`)
+- **Build:** Vite (`base: './'` requerido para itch.io)
+- **Tests:** Vitest (la matemática de daño y captura debe estar testeada; la suite se mantiene verde tras cada sprint)
+- **Validación:** Zod con throws fuertes — JSON malformado = el juego no arranca, con error Zod completo y path al campo
+- **Sprites generativos:** Nano Banana (Gemini 2.5 Flash Image)
+- **Pixel art manual:** LibreSprite (tiles, character sheets)
+- **Pipeline de sprites:** Python / Pillow (paleta, alpha, LANCZOS/NEAREST)
+- **Walk-cycles:** PixelLab (generación de spritesheets de caminata)
+- **Editor de mapas:** `tools/map-editor.html` (browser-based, fuente de verdad de `map_pampa.json`)
+- **Deploy:** itch.io (embed 960×720, visibilidad Restricted)
 
-**No introducir librerías nuevas sin justificación**. Si una funcionalidad puede resolverse con Phaser puro, se hace con Phaser puro.
+**No introducir librerías nuevas sin justificación.** Si algo se resuelve con Phaser puro, se hace con Phaser puro.
 
 ---
 
-## 4. Estructura de carpetas
+## 5. Estructura de carpetas
 
 ```
 src/
-  scenes/       # BootScene, MenuScene, OverworldScene, BattleScene, etc.
-  entities/     # Player, Creature, NPC, Trainer
-  systems/      # BattleSystem, CaptureSystem, EncounterSystem, SaveSystem
-  data/         # json/ + schemas/ + loaders/ (ver sección Arquitectura de datos)
-  ui/           # Componentes de menú, diálogos, HUD de combate
-  utils/        # Helpers, constantes, fórmulas
-  assets/       # Sprites, tilesets, audio (organizados por subcarpetas)
+  scenes/    # BootScene, MenuScene, OverworldScene, BattleScene, CatalogScene
+  entities/  # Criatura, Player
+  systems/   # BattleSystem, CaptureSystem, EncounterSystem, Movepool, Progress
+  data/      # json/ + schemas/ + loaders/
+  ui/        # BattleMenu, MoveMenu, TrampaMenu, EquipoMenu, OlvidarMenu, DialogBox, HpBar
+  debug/     # DebugCommands (window.argendebug, solo dev)
+  utils/     # formulas, rng
+tests/
 public/
-tests/          # Tests unitarios de systems/
+  assets/sprites/
+tools/
+  map-editor.html
 ```
 
 ---
 
-## 5. Estética visual
+## 6. Estética visual
 
-**Estética objetivo:** "moderno con vibe retro", inspirada en la era Game Boy Advance. No emulación literal del Game Boy original.
-
-**Paleta master (20 colores — definida en `palette.json`):**
+**Paleta master (20 colores — `palette.json`):** paleta guía, no restricción estricta. Aplicada por cuantización de distancia euclidiana RGB en `scripts/process_sprites.py`.
 
 | Grupo | Colores |
 |-------|---------|
@@ -72,46 +96,59 @@ tests/          # Tests unitarios de systems/
 | Acentos | `#a8442a` `#3d5a7a` `#6a4a7a` |
 | Grises | `#5a5a55` `#8a8a85` |
 
-Esta paleta actúa como **paleta guía** (no restricción estricta). Se aplica por cuantización de distancia euclidiana RGB mediante `scripts/process_sprites.py`. Los sprites de criaturas se generan con Nano Banana (Gemini 2.5 Flash Image) y se procesan con pipeline LANCZOS → la interpolación produce variantes intermedias de los colores guía, lo que es esperado y deseado para el look "pixel art HD". Personajes y tilesets usan pipeline NEAREST → paleta aplicada píxel a píxel sin interpolación.
+**Pipelines de sprite:**
+- **Criaturas (96×96):** Nano Banana → Pillow con paleta master + downscale LANCZOS. La interpolación produce variantes intermedias de los colores guía — esperado y deseado para el look "pixel art HD".
+- **Personajes y tilesets (16×16):** pipeline NEAREST, paleta aplicada píxel a píxel sin interpolación. **Los sprites de personaje son 16×16, NO 32×48** (handovers viejos lo registraban mal; no regresar a eso).
 
-**Resolución base:** 320×240 px, escalado ×3 → 960×720 en pantalla.
+**Render:** resolución base 320×240, escalado ×3 → 960×720. `pixelArt: true`, `roundPixels: true`. Nunca `FilterMode.LINEAR`.
 
-**Filtro de texturas:** `pixelArt: true`, `roundPixels: true`. No se aplica `FilterMode.LINEAR`.
+**Fuente:** Press Start 2P.
 
-**Fuente:** Press Start 2P (Google Fonts).
+**Animación:** frames limitados, estilo retro.
+- **Jugador:** spritesheet de caminata 4×4 (4 direcciones × 4 frames, celdas 16×16), ciclo idle/paso/idle/paso horneado en las columnas. Idle direccional según `lastDir`. `frameRate` calibrado al `MOVE_DURATION_MS` del tween por tile.
+- **Combate:** 1–2 frames de ataque. Tweens permitidos solo para HP bar (500 ms) y desmayo (600 ms).
 
-**Sprites:**
-- Personajes overworld: 16×16
-- Criaturas en combate: 96×96
-- Tiles del mundo: 16×16
-
-**Animación:** frames limitados, estilo retro. Caminar = 2 frames. Combate = 1-2 frames de animación de ataque. No usar tweens suaves; todo movimiento es discreto. Excepción: tweens de HP bar (500 ms) y desmayo (600 ms) para feedback visual de combate.
-
----
-
-## 6. Las 6 criaturas del prototipo
-
-Todas existen en `src/data/creatures.ts`. Stats balanceados para que ninguna sea dominante.
-
-| # | Nombre | Tipo(s) | Rol | Notas |
-|---|--------|---------|-----|-------|
-| 01 | **Hornero** | Aire | Inicial balanceado | Ave nacional argentina. Stats parejos. Movimientos voladores y de "construcción" (defensa). |
-| 02 | **Mara** | Tierra | Velocista esquivo | Alta velocidad, baja defensa. Movimientos de patada y carrera. |
-| 03 | **Vizcacha** | Tierra | Defensor cavador | Defensa alta. Puede esconderse (subir evasión) y atacar desde abajo. |
-| 04 | **Ñandú** | Tierra/Aire | Atacante físico veloz | Velocidad y ataque alto. No vuela pero salta. |
-| 05 | **Peludo** (armadillo) | Tierra/Acero | Tanque | Defensa altísima. Bola defensiva. Lento pero resistente. |
-| 06 | **Yarará** | Veneno | Atacante especial con estados | Inflige envenenamiento. Bajo HP, alto ataque especial. |
-
-**Sistema de stats** (por criatura):
-- HP, Ataque, Defensa, Ataque Especial, Defensa Especial, Velocidad
-- Rango base por stat: 30–90 al nivel 50
-- Cada criatura tiene 4 movimientos disponibles al máximo en combate
+**Tiles:** los tiles que comparten color base producen transiciones suaves entre zonas; la diferenciación viene de la vegetación encima, no del color de fondo.
 
 ---
 
-## 7. Sistema de tipos
+## 7. Criaturas
 
-5 tipos en total. Tabla de efectividad:
+Todas en `src/data/json/creatures.json`, validadas con Zod. Stats balanceados para que ninguna domine.
+
+**Criaturas de la Pampa:**
+
+| Nombre | Tipo(s) | Rol |
+|--------|---------|-----|
+| Hornero | Aire | Inicial balanceado |
+| Liebre | Normal | Velocista frágil (introducida 1888) |
+| Vizcacha | Tierra | Defensor cavador |
+| Ñandú | Tierra/Aire | Atacante físico veloz |
+| Peludo | Tierra | Tanque |
+| Yarará | Veneno | Atacante especial con estados |
+| Coipo | Agua | Defensor de ribera |
+| Zorro | Normal | Versátil oportunista |
+| Jabalí | Tierra | Tanque ofensivo (introducido, invasor) |
+| Sabueso | Normal | Acompaña al cazador (no capturable con trampa) |
+| Venado | Normal | Especial narrativo — se obtiene de un NPC |
+
+**Mara** (Tierra): registrada en `creatures.json` pero **fuera de las tablas de Pampa**. Reservada para Cuyo/Patagonia, donde sí corresponde a su distribución real. La liebre la reemplazó en Pampa con stats idénticos pero movepool Normal propio (`pisada_veloz`, `coz`, `patada_voladora`) para tener STAB.
+
+**Stats:** HP, Ataque, Defensa, Ataque Especial, Defensa Especial, Velocidad. Cada criatura aprende movimientos por nivel vía su `movepool`.
+
+### Fichas de catálogo (voz de Joaquín)
+
+Cada criatura tiene `descripcionCatalogo` y `habitatManual`:
+- **`descripcionCatalogo`:** primera persona, libreta de campo de Joaquín. Nostálgico y esperanzado, 2–4 frases, 1–2 datos biológicos verificados, lengua oral argentina. Nunca tercera persona, nunca listas expositivas. El encuentro vivido ("lo seguí", "me la crucé") abre la ficha.
+- **`habitatManual`:** una sola línea-epígrafe con punch (lugar + matiz), no un párrafo. Ej.: "Toda la pampa — aunque no debería".
+- **Especies introducidas** (jabalí, liebre): melancolía contenida, no celebración.
+- **El venado de las pampas** es la criatura emocional del juego: su ficha rompe el formato, abre con el contexto de adquisición inusual y centra la pérdida de hábitat.
+
+---
+
+## 8. Sistema de tipos
+
+5 tipos. Tabla de efectividad (fila = atacante, columna = defensor):
 
 |        | Tierra | Aire | Agua | Veneno | Normal |
 |--------|--------|------|------|--------|--------|
@@ -121,191 +158,145 @@ Todas existen en `src/data/creatures.ts`. Stats balanceados para que ninguna sea
 | Veneno |   1×   |  1×  |  1×  |  0.5×  |   1×   |
 | Normal |   1×   |  1×  |  1×  |   1×   |   1×   |
 
-Fila = tipo del atacante, columna = tipo del defensor.
+Definida en `src/data/json/types.json`. **No hay tipo Acero** (el peludo es Tierra puro). Normal no tiene interacciones especiales: toda su fila y columna es ×1.
 
 ---
 
-## 8. Fórmula de daño
+## 9. Fórmula de daño
 
 ```
 daño = ((((2 × nivel / 5 + 2) × poder × atk / def) / 50) + 2) × modificadores
 
 modificadores:
-  - STAB (Same-Type Attack Bonus): ×1.5 si el tipo del movimiento coincide con el del atacante
+  - STAB: ×1.5 si el tipo del movimiento coincide con el del atacante
   - Efectividad del tipo: ×0.5, ×1, ×2 según tabla
   - Crítico: ×1.5 (probabilidad base 1/16)
   - Aleatorio: ×(0.85 a 1.0)
 ```
 
-Esta fórmula vive en `src/systems/BattleSystem.ts` y debe estar cubierta por tests unitarios. **Cualquier cambio a la fórmula requiere actualizar los tests.**
+Vive en `src/systems/BattleSystem.ts`. **Cualquier cambio a la fórmula requiere actualizar los tests.**
 
 ---
 
-## 9. Sistema de captura
+## 10. Sistema de captura
 
-En lugar de "Pokébola" usamos **"Trampa"** (objeto cultural más coherente con la ambientación gauchesca/naturalista). Variantes:
-
+En lugar de "Pokébola" se usa **"Trampa"** (más coherente con la ambientación gauchesca/naturalista):
 - **Trampa común** — captura básica
 - **Trampa de monte** — más efectiva en zonas boscosas
-- **Trampa fina** — alta tasa de captura, cara
+- **Trampa fina** — alta tasa, cara
 
-**Fórmula de captura:**
 ```
 prob_captura = ((3 × hp_max - 2 × hp_actual) × tasa_base × bonus_trampa) / (3 × hp_max)
-si la criatura tiene estado alterado (envenenada, dormida): bonus ×1.5
+estado alterado (envenenada, dormida): bonus ×1.5
 ```
-
----
-
-## 10. Loop de juego del prototipo
-
-1. Pantalla de título → "Nueva partida" / "Continuar"
-2. Intro breve: tu abuelo naturalista te encarga catalogar la fauna pampeana
-3. Recibís tu primera criatura (Hornero) y tres trampas comunes
-4. Explorás el mapa de la Pampa: pasto alto = encuentros aleatorios
-5. Combatís, capturás, subís de nivel
-6. Hay 3 NPCs entrenadores en el mapa que te desafían
-7. Boss final: el "Capataz de la estancia" con 3 criaturas nivel 15
-8. Pantalla de "Catálogo completo" si capturaste las 6 criaturas
 
 ---
 
 ## 11. Convenciones de código
 
-- **TypeScript estricto:** `strict: true` en `tsconfig.json`. Nada de `any`.
-- **Nombres en español para entidades del dominio del juego:** `Criatura`, `Movimiento`, `Trampa`, `Entrenador`. Nombres en inglés para conceptos técnicos: `Scene`, `System`, `Manager`.
-- **Datos del juego en archivos JSON** (`src/data/json/`), validados con Zod (`src/data/schemas/`), cargados por loaders en `src/data/loaders/`. No agregar datos hardcodeados en TypeScript.
-- **Una clase/sistema por archivo.** Archivos chicos y enfocados.
-- **Comentarios solo cuando el código no se explica solo.** No comentar lo obvio.
-- **Sin estado global mutable fuera de los sistemas.** Cada sistema gestiona su propio estado.
+- **TypeScript estricto.** Nada de `any`.
+- **Español para el dominio del juego** (`Criatura`, `Movimiento`, `Trampa`, `Entrenador`), inglés para conceptos técnicos (`Scene`, `System`, `Manager`).
+- **Datos en JSON** (`src/data/json/`), validados con Zod (`src/data/schemas/`), cargados por loaders (`src/data/loaders/`). No hardcodear datos en TypeScript.
+- **Una clase/sistema por archivo.** Archivos chicos.
+- **Comentarios solo cuando el código no se explica solo.**
+- **Sin estado global mutable fuera de los sistemas.**
 
 ---
 
 ## 12. Arquitectura de datos
 
-Todos los datos del juego (criaturas, movimientos, tipos, NPCs, encuentros, items) están en archivos JSON en `src/data/json/`, validados con schemas Zod en `src/data/schemas/` y cargados al iniciar el juego por loaders en `src/data/loaders/`.
+Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas) en JSON, validados con Zod, cargados al inicio por loaders tipados.
 
-**Para agregar contenido nuevo:**
-- Nueva criatura: editar `creatures.json` + generar sprite con el pipeline + dropear PNG.
-- Nuevo movimiento: editar `moves.json`.
-- Nuevo entrenador: editar `trainers.json`.
-- Nuevo encuentro wild: editar `encounters.json`.
+**Para agregar contenido:**
+- Criatura: editar `creatures.json` + generar sprite + dropear PNG.
+- Movimiento: editar `moves.json`.
+- Entrenador: editar `trainers.json`. Civil: `civilians.json`.
+- Encuentro wild: editar `encounters.json`.
+- Bioma: editar `biomes.json`.
 
-**No tocar TypeScript para agregar contenido.** Si el JSON está malformado, el juego no arranca y la consola muestra el error Zod completo con path al campo problemático.
+**Lógica vs datos:** funciones puras (`calcularStat`, `efectividad`, `encontrarEntrenador`) en TypeScript; JSON describe datos. Los `.ts` en `src/data/` son stubs de re-exportación que preservan la API pública (`ESPECIES`, `MOVIMIENTOS`, `TRAMPAS`, etc.).
 
-**Lógica vs datos:** funciones puras como `calcularStat`, `efectividad`, `encontrarEntrenador` permanecen en TypeScript. JSON describe datos, TypeScript describe comportamiento.
-
-Los archivos `.ts` en `src/data/` son stubs de re-exportación que preservan la API pública (`ESPECIES`, `MOVIMIENTOS`, `TRAMPAS`, etc.) para que el resto del juego no requiera cambios al agregar contenido.
-
----
-
-## 13. Roadmap por fases
-
-| Fase | Foco | Estado |
-|------|------|--------|
-| 1 | Setup + mundo base | ✅ Completa |
-| 2 | Sistema de combate | ✅ Completa |
-| 3 | Criaturas y captura | ✅ Completa |
-| 4 | Encuentros y entrenadores | ✅ Completa |
-| 5 | Migración estética y pipeline de assets | ✅ Completa |
-| 6 | Refactor canvas 320×240 | ✅ Completa |
-| 7 | Refactor flujo de eventos de batalla | ✅ Completa |
-| 8 | Audio, polish, contenido pendiente | 🔄 En progreso |
-| 9 | Migración de datos a JSON con Zod | ✅ Completa |
-
-**Regla de fases:** no se avanza a la fase N+1 hasta que la fase N esté completa y testeada. Sin excepciones.
-
-### Qué hay implementado (mayo 2026)
-
-- **BattleSystem** completo: daño con fórmula estándar, STAB, efectividad de tipos, críticos, estados alterados (veneno, sueño), captura con trampas
-- **Eventos de batalla tipados**: `EventoBatalla` con campo `nuevoHp` en eventos de daño, procesados secuencialmente por `procesarEventos()` en BattleScene — mensaje → animación HP bar (500 ms tween) → siguiente evento
-- **Invariantes de equipo**: al iniciar batalla se activa la primera criatura viva (`primeraVivaIdx`); si todo el equipo está desmayado, no se inicia la batalla y se vuelve al overworld; en el menú de cambio, las criaturas desmayadas no son seleccionables
-- **Animaciones de desmayo**: sprite cae y se desvanece (600 ms tween `alpha: 0 + y+8`)
-- **6 criaturas** con sprites PNG integrados: Hornero, Mara, Vizcacha, Ñandú, Peludo, Yarará (96×96, paleta master aplicada)
-- **Overworld**: mapa de la Pampa con colisiones, zonas de pasto alto para encuentros aleatorios, 3 NPCs entrenadores, boss (Capataz)
-- **BattleScene**: layout 320×240 — zona de combate (y:0–144), franja de suelo (y:144–160), zona de UI (y:160–240)
-- **UI de combate**: BattleMenu, MoveMenu, TrampaMenu, EquipoMenu, DialogBox, HpBar — todos sin fondo propio (usan el fondo permanente de la escena)
-- **CatalogScene**: accesible desde inicio del juego (tecla C en Overworld, sin gate de desbloqueo). Subtítulo "¡Venciste al Capataz!" aparece solo si `biome.pampa_completed` está activo.
-- **Guardado**: localStorage — clave `pampamon_save_v3`
-- **Tests unitarios**: BattleSystem, CaptureSystem, formulas, Movepool, Progress, DebugCommands (80 tests, todos verdes)
-- **Datos en JSON**: criaturas, movimientos, tipos, entrenadores, encuentros e items migrados a `src/data/json/` con schemas Zod y loaders tipados. Los stubs `.ts` preservan la API pública sin tocar el resto del juego.
-- **Sistema de progresión** (`src/systems/Progress.ts`): flags booleanas, contadores enteros y variables string tipados y validados contra `src/data/json/progress.json`. Delegado desde `GameState` para mantener separación de responsabilidades.
-- **Aprendizaje de movimientos por nivel** (`src/systems/Movepool.ts`): cada criatura tiene un movepool definido en JSON con el nivel en que aprende cada movimiento. Al subir de nivel en batalla se muestra el popup OlvidarMenu si los 4 slots están llenos.
-- **OlvidarMenu** (`src/ui/OlvidarMenu.ts`): popup para elegir qué movimiento olvidar al aprender uno nuevo. Header en 2 líneas explícitas, 4 movimientos + "NO APRENDER" navegables, sin pantalla de confirmación SÍ/NO — Z olvida directamente, X cancela.
-- **BattleMenu con opciones deshabilitables**: patrón alpha 0.4 + cursor que saltea opciones inactivas. "TRAMPA" se deshabilita cuando el equipo está lleno (3/3). Defensa en profundidad en `mostrarTrampas()` si la opción llega igualmente.
-- **Sistema de debug** (`src/debug/`): `window.argendebug` disponible solo en desarrollo. Eliminado del bundle de producción por tree-shaking de Vite. Ver sección 18.
-
-### Deuda técnica conocida
-
-- Chunk de JS > 500 KB (warning Vite preexistente, no urgente).
-- `mostrarMensajesSecuenciales` coexiste con `procesarEventos`; unificable construyendo eventos `'mensaje'` ad-hoc, pero no urgente.
-- `maps.ts` no migrado a JSON (array 2D visual; candidato para cuando se integre Tiled en Fase 8).
-- **Distribución de XP (decisión bloqueada):** actualmente solo la criatura activa al final del combate recibe XP (`this.sistema.estado.jugador` en `procesarXpYNiveles`). Esto perjudica a criaturas que participaron pero fueron cambiadas antes del KO final. Opciones: A) solo el activo al final (actual, simple), B1) dividir XP entre participantes, B2) XP completo a cada participante, B3) Exp Share moderno. Decisión postergada hasta tener segundo bioma y poder evaluar la curva de progresión real.
+**Posición del jugador (fuente de verdad):** `GameState.datos.posicion` se actualiza en memoria en **cada paso** (mutación barata), mientras la persistencia a disco (`localStorage`) corre cada 10 pasos. Esto desacopla "posición actual en memoria" de "snapshot en disco" y evita que el jugador reaparezca en una posición vieja tras una batalla (las escenas se destruyen con `scene.start`, así que la posición debe estar siempre sincronizada en memoria). El mismo patrón cubre cualquier transición que recree `OverworldScene` (edificios, viaje entre biomas).
 
 ---
 
-## 14. Assets — política
+## 13. Estado implementado (junio 2026)
 
-- **Placeholders al inicio** desde fuentes con licencia libre (Kenney.nl, OpenGameArt) para no bloquear el desarrollo del código
-- **Arte final** se hace en una fase dedicada (Fase 5)
-- **Nunca usar assets con copyright** (sprites de Pokémon real, música de juegos comerciales, etc.)
-- **Atribuir todo asset libre** en un archivo `CREDITS.md`
+**Combate:**
+- BattleSystem completo: daño, STAB, efectividad, críticos, estados (veneno, sueño), captura con trampas.
+- Eventos de batalla tipados, procesados secuencialmente (mensaje → animación HP 500 ms → siguiente).
+- Invariantes de equipo (primera viva al iniciar; desmayadas no seleccionables).
+- Animaciones de desmayo (600 ms).
+- Aprendizaje de movimientos por nivel (`Movepool.ts`) con popup `OlvidarMenu`.
+- BattleMenu con opciones deshabilitables (TRAMPA off con equipo lleno).
 
----
+**Mundo / overworld:**
+- Mapa de la Pampa con colisiones, pasto alto, NPCs entrenadores, boss (Capataz).
+- **Jugador animado:** caminata en 4 direcciones, idle direccional.
+- **Interacción direccional con NPCs:** Z activa solo el NPC en el tile de enfrente (`get direccion()` en Player + `tileEnfrente` computado), no cualquiera adyacente.
+- **Posición post-batalla corregida** (ver sección 12).
 
-## 15. Lo que NO hace este proyecto (anti-scope)
+**Datos y sistemas:**
+- Criaturas, movimientos, tipos, entrenadores, civiles, encuentros, biomas, progresión en JSON con Zod.
+- Sistema de progresión (`Progress.ts`): flags, contadores, variables, validados contra `progress.json`.
+- Arquitectura multi-bioma (`biomes.json` registro central, carga data-driven, CatalogScene escalable).
 
-Para mantener el prototipo enfocado:
+**Catálogo:**
+- `CatalogScene` accesible con tecla C. Fichas (`descripcionCatalogo` + `habitatManual`) escritas para toda la fauna de Pampa.
 
-- ❌ Multijugador
-- ❌ Crianza/breeding de criaturas
-- ❌ Intercambio entre jugadores
-- ❌ Más de un bioma (la Patagonia queda para una expansión futura)
-- ❌ Mecánicas de día/noche
-- ❌ Sistema de clima
-- ❌ Más de 6 criaturas en el prototipo
-- ❌ Evoluciones (se evalúa para versión post-prototipo)
-
-Si surge la tentación de agregar algo de esta lista durante el desarrollo del prototipo: **no**. Se anota en un archivo `IDEAS_FUTURAS.md` y se sigue.
-
----
-
-## 16. Decisiones pendientes
-
-Cosas que el desarrollador (humano) todavía tiene que definir. Marcar con [x] cuando se resuelvan.
-
-- [ ] Nombre definitivo del juego
-- [ ] Diseño visual del protagonista (¿gaucho, naturalista, niño/a de campo?)
-- [ ] Nombres definitivos de los movimientos de cada criatura (4 por criatura = 24 movimientos)
-- [ ] Lore mínimo: nombre del abuelo, nombre del pueblo inicial, nombre de la estancia del boss
-- [ ] Música: ¿composición original chiptune o uso de tracks libres?
+**Otros:**
+- Guardado: localStorage, clave `pampamon_save_v5`. Bumpear la versión en cambios estructurales del estado.
+- Debug: `window.argendebug` (solo dev, eliminado del bundle por tree-shaking).
+- Suite Vitest verde.
 
 ---
 
-## 17. Cómo trabajar con Claude Code en este proyecto
+## 14. Deuda técnica conocida
 
-- **Empezar siempre en plan mode** para tareas que toquen más de un archivo
-- **Usar Claude.ai (Opus mode)** para razonamiento fuerte al planear y **Claude Code** para ejecutar.
-- **Mantener este CLAUDE.md actualizado** cuando se tomen decisiones nuevas
-- **Tests primero** para todo lo que toque la fórmula de daño o de captura
-- **Commits chicos y descriptivos**, uno por feature lógica
-- **Si Claude propone agregar una librería nueva, justificarla en el commit**
+- **CatalogScene:** dos errores `tsc --noEmit` pendientes; contraste bajo en el display de tipo del índice. Pendiente incorporar las criaturas post-launch (Sabueso, Jabalí, Venado, Coipo, Zorro) al índice y agregar header "Catálogo de Joaquín".
+- **Deuda narrativa de Joaquín:** el juego nunca le comunica al jugador que el protagonista se llama Joaquín (es mudo y ausente del diálogo). Falta solución diegética (ej.: nota "Propiedad de Joaquín" en la primera página de la libreta) sin romper la convención del protagonista silencioso.
+- **Distribución de XP (bloqueada):** solo la criatura activa al final del combate recibe XP. Postergado a un sprint de balance post-multi-bioma.
+- **Sistema de objetos del mundo:** agregar un edificio todavía requiere tocar BootScene, map-editor.html y SPRITE_PATHS a mano (a diferencia del sistema de sprites del catálogo, que es una edición de JSON).
+- **zoneId de tiles de orilla (deuda 12.2-C2):** los tiles `orilla`/`orilla-2` se resuelven con override de runtime en `OverworldScene`; la solución correcta es guardar `zoneId` como campo del tile en `map_pampa.json`. Revisar al integrar Tiled o al sumar bioma con orilla.
+- **`maps.ts` no migrado a JSON** (candidato para integración de Tiled).
+- **Chunk JS > 500 KB** (warning Vite preexistente, no urgente).
 
+---
 
-## 18. Comandos de Debug
+## 15. Aguará guazú (pendiente)
 
-`window.argendebug` disponible en `npm run dev`. No existe en el bundle de producción (tree-shaking de Vite elimina `src/debug/` por completo).
+Criatura rara firma de la Pampa (lobo de crin): 3–5% de encuentro, nocturna, stats orientados a velocidad/evasión. Diseñada, no implementada.
+
+---
+
+## 16. Workflow con Claude Code
+
+- **FASE 0 → aprobación → FASE 1**, no negociable: Claude inspecciona el código existente sin cambios, reporta hallazgos, Gastón aprueba, recién entonces Claude Code implementa.
+- **Sub-sprints de 2–4 h**, verificados jugando antes de continuar.
+- **Razonamiento fuerte en Claude.ai (Opus)** para diseño/planeo; **Claude Code** para ejecutar.
+- **Prompts de Claude Code** con estructura consistente: contexto, paths y tamaños de assets, mapeos explícitos, pasos sugeridos, checklist de verificación, criterios de aceptación (tests verdes, render NEAREST pixel-perfect).
+- **Tests primero** para todo lo que toque daño o captura.
+- **Tradeoff directo sobre validación:** se quiere pushback cuando un enfoque tiene costos reales.
+- **"Show don't tell":** ningún NPC nombra a un villano ni moraliza; el jugador conecta los puntos.
+- **Handover al cierre de cada sesión mayor**, formato establecido (numerado por season).
+- **Mantener este CLAUDE.md actualizado** cuando se tomen decisiones nuevas.
+
+---
+
+## 17. Comandos de Debug
+
+`window.argendebug` disponible en `npm run dev`. No existe en producción (tree-shaking).
 
 | Comando | Descripción |
 |---------|-------------|
-| `argendebug.fillTraps()` | Llena las 3 trampas a 10 unidades cada una |
-| `argendebug.dumpState()` | Imprime el estado completo del juego (solo lectura) |
-| `argendebug.levelUp(indice?, cant?)` | Sube de nivel a la criatura en `indice` (default: 0) `cant` veces (default: 1). Actualiza HP máx, movimientos y PP. |
-| `argendebug.removeCreature(indice)` | Elimina la criatura en `indice` del equipo. Mínimo 1 criatura. |
-| `argendebug.resetGame()` | Borra el save de localStorage y recarga la página. Vuelve al estado inicial: pantalla de título, sin progreso, NPCs y encuentros reseteados. |
+| `argendebug.fillTraps()` | Llena las 3 trampas a 10 c/u |
+| `argendebug.dumpState()` | Imprime el estado completo (solo lectura) |
+| `argendebug.levelUp(indice?, cant?)` | Sube de nivel la criatura en `indice` `cant` veces |
+| `argendebug.removeCreature(indice)` | Elimina la criatura en `indice` (mínimo 1) |
+| `argendebug.resetGame()` | Borra el save y recarga; vuelve al estado inicial |
 
-Los comandos mutan `GameState` directamente. Los cambios persisten al próximo autosave (cada 10 pasos o al terminar batalla). Para agregar comandos nuevos: editar `src/debug/DebugCommands.ts` y actualizar el mensaje en `src/debug/index.ts`.
+Para agregar comandos: editar `src/debug/DebugCommands.ts` y actualizar `src/debug/index.ts`.
 
 ---
 
-*Última actualización: mayo 2026 — Fases 1–7 y 9 completas, Fase 8 en progreso. Canvas 320×240 @ ×3. Paleta master 20 colores. Eventos de batalla secuenciales con animaciones de HP y desmayo. Datos del juego en JSON con validación Zod. Sistema de progresión (flags/contadores/variables), aprendizaje de movimientos por nivel con popup OlvidarMenu, catálogo accesible desde el inicio (tecla C), herramientas de debug en window.argendebug. 80 tests unitarios, todos verdes.*
+*Última actualización: junio 2026 — Pampa completa y desplegada en itch.io. Arquitectura multi-bioma. Jugador animado (caminata 4 direcciones, idle direccional), interacción direccional con NPCs, posición post-batalla corregida. Fauna de Pampa con fichas de catálogo completas. Modelo premium decidido. Save key `pampamon_save_v5`. Suite Vitest verde.*

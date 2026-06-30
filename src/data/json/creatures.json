@@ -18,7 +18,9 @@
       { "nivel": 14, "movimientoId": "vuelo_rasante" },
       { "nivel": 18, "movimientoId": "salto" }
     ],
-    "spriteKey": "sprite_hornero"
+    "spriteKey": "sprite_hornero",
+    "descripcionCatalogo": "Pájaro chico, color teja, de los que andan a los saltos por el suelo buscando bichos. Su nido es un horno de barro de verdad —pesa varios kilos, con un tabique adentro que aparta la entrada del cuarto donde cría. Lo levanta la pareja entera, de a poco, capa sobre capa, esperando que seque. No se va nunca: defiende el mismo pedazo de campo todo el año, y dicen que se acompañan de por vida.",
+    "habitatManual": "Pampa húmeda — campos y poblados"
   },
   {
     "id": "mara",
@@ -41,6 +43,28 @@
     "spriteKey": "sprite_mara"
   },
   {
+    "id": "liebre",
+    "nombre": "Liebre",
+    "tipos": ["Normal"],
+    "hpBase": 45,
+    "atkBase": 60,
+    "defBase": 40,
+    "atkEspBase": 35,
+    "defEspBase": 40,
+    "velBase": 80,
+    "tasaCaptura": 0.40,
+    "movepool": [
+      { "nivel": 1,  "movimientoId": "golpe_rapido" },
+      { "nivel": 1,  "movimientoId": "pisada_veloz" },
+      { "nivel": 7,  "movimientoId": "coz" },
+      { "nivel": 11, "movimientoId": "galope" },
+      { "nivel": 16, "movimientoId": "patada_voladora" }
+    ],
+    "spriteKey": "sprite_liebre",
+    "descripcionCatalogo": "La vi antes de verla: un envión pardo que cruzó el camino y se perdió en el pasto. No es de acá —la trajeron hace más de un siglo, para tener qué cazar— y hoy es lo que más se cruza uno, más que tanto bicho nuestro que ya casi no está. Me cuesta saber qué sentir. La miro correr, libre y ajena, y pienso que el campo cambió para siempre, pero algo sigue corriendo en él.",
+    "habitatManual": "Toda la pampa — aunque no debería"
+  },
+  {
     "id": "vizcacha",
     "nombre": "Vizcacha",
     "tipos": ["Tierra"],
@@ -59,7 +83,9 @@
       { "nivel": 14, "movimientoId": "golpe_bajo" },
       { "nivel": 19, "movimientoId": "patada_potente" }
     ],
-    "spriteKey": "sprite_vizcacha"
+    "spriteKey": "sprite_vizcacha",
+    "habitatManual": "Bajo la pampa — la vizcachera no se ve de arriba",
+    "descripcionCatalogo": "Vive bajo tierra en cuevas enormes que cava con las otras —la vizcachera— donde manda un macho viejo, el vizcachón. Sale de noche a comer pasto, sin alejarse mucho de la boca. Tiene una maña que llama la atención: junta lo que encuentra tirado, huesos, palos, alambres, y lo amontona en la entrada; dicen que para despistar olores, o para gastarse los dientes royendo. Los troperos les tienen bronca: el suelo de la vizcachera se hunde y voltea caballos."
   },
   {
     "id": "nandu",
@@ -81,7 +107,9 @@
       { "nivel": 17, "movimientoId": "vuelo_rasante" },
       { "nivel": 20, "movimientoId": "terramoto" }
     ],
-    "spriteKey": "sprite_nandu"
+    "spriteKey": "sprite_nandu",
+    "habitatManual": "Pastizal abierto, hasta donde llega la vista",
+    "descripcionCatalogo": "El más grande del pastizal. No vuela, pero corre tendido y dobla de golpe usando las alas abiertas como timón. Lo curioso es el padre: arma el nido, empolla los huevos de varias hembras juntas —puede haber treinta o más— y después cría a los pichones él solo, defendiéndolos a las patadas de cualquiera que se acerque. A los chicos del campo les enseñan a no meterse cuando anda con cría."
   },
   {
     "id": "peludo",
@@ -102,7 +130,9 @@
       { "nivel": 14, "movimientoId": "golpe_bajo" },
       { "nivel": 18, "movimientoId": "terramoto" }
     ],
-    "spriteKey": "sprite_peludo"
+    "spriteKey": "sprite_peludo",
+    "habitatManual": "Donde pueda cavar — y cava en cualquier parte",
+    "descripcionCatalogo": "Lo seguí un buen rato y nunca lo vi de cuerpo entero: apenas el lomo acorazado entre los pastos, placas de hueso como un mosaico. Cuando me sintió no salió corriendo — se apretó contra la tierra, hundió los bordes del caparazón y se quedó quieto, dejando afuera solo lo duro. Cava cuevas hondas, y los troperos no lo quieren porque el ganado mete la pata y se lastima."
   },
   {
     "id": "sabueso",
@@ -122,7 +152,9 @@
       { "nivel": 8, "movimientoId": "rastreo" },
       { "nivel": 12, "movimientoId": "colmillo_brutal" }
     ],
-    "spriteKey": "sprite_dogo"
+    "spriteKey": "sprite_dogo",
+    "habitatManual": "No vive suelto — anda con el cazador",
+    "notaVistoSinCapturar": "No es de las que se atrapan con trampa. Anda con el cazador, y donde va el cazador prefiero no estar."
   },
   {
     "id": "jabali",
@@ -142,7 +174,9 @@
       { "nivel": 10, "movimientoId": "carga" },
       { "nivel": 15, "movimientoId": "estampida" }
     ],
-    "spriteKey": "sprite_jabali"
+    "spriteKey": "sprite_jabali",
+    "habitatManual": "Hoy, media Argentina — y eso es el problema",
+    "descripcionCatalogo": "Este no es de acá, y se nota en lo que deja atrás. Donde pasa la piara queda el suelo dado vuelta, hozado con el hocico en busca de raíces y bichos, como si hubieran pasado el arado sin orden. Me contaron que los trajeron de Europa hace más de un siglo, para un coto de caza, y que se escaparon y nunca más se los pudo parar — hoy andan por medio país. Compite con lo nativo, lo desplaza, rompe. Lo anoto porque está, no porque me alegre."
   },
   {
     "id": "yarara",
@@ -163,7 +197,9 @@
       { "nivel": 15, "movimientoId": "golpe_cola" },
       { "nivel": 19, "movimientoId": "ataque_acido" }
     ],
-    "spriteKey": "sprite_yarara"
+    "spriteKey": "sprite_yarara",
+    "habitatManual": "Pastizal y monte — donde menos la esperás",
+    "descripcionCatalogo": "No la busqué; me la crucé, que es distinto. Estaba enroscada y quieta entre la hojarasca, y lo primero que reconocí fueron las dos fositas entre el ojo y la nariz — con eso 've' el calor de lo que se le acerca. No es de salir a perseguir: espera, emboscada, y cobra. Cuando la rocé sin querer armó esa ese con el cuerpo y golpeó la cola contra el suelo, un cascabeleo seco. Me fui despacio. Una le debe respeto, no miedo tonto."
   },
   {
     "id": "coipo",
@@ -181,7 +217,9 @@
       { "nivel": 1, "movimientoId": "golpe_cola" },
       { "nivel": 14, "movimientoId": "coletazo" }
     ],
-    "spriteKey": "sprite_coipo"
+    "spriteKey": "sprite_coipo",
+    "habitatManual": "Al borde del agua, nunca lejos",
+    "descripcionCatalogo": "Acá le dicen nutria, pero de nutria no tiene nada — es un roedor grande, de dientes anaranjados, que se hizo la vida entera al borde del agua. Lo vi nadar con casi todo el cuerpo hundido, solo la cabeza afuera y la cola estirada atrás como un timón. Cuando me sintió no escapó por tierra: se zambulló y estuvo abajo un rato largo, que parecía no salir más. Cava sus cuevas en la barranca misma, empezando al ras del agua. Un bicho que eligió un solo mundo y lo aprendió todo."
   },
   {
     "id": "zorro",
@@ -200,7 +238,9 @@
       { "nivel": 12, "movimientoId": "escondite" },
       { "nivel": 16, "movimientoId": "embestida" }
     ],
-    "spriteKey": "sprite_zorro"
+    "spriteKey": "sprite_zorro",
+    "habitatManual": "Donde haya qué comer — o sea, en todos lados",
+    "descripcionCatalogo": "Lo crucé al atardecer, que es su hora, andando solo como es su costumbre. Astuto y desconfiado: me miró un momento y siguió, sin apuro y sin darme la espalda del todo. Lo que me llamó la atención lo aprendí después — para parir y criar no hace cueva propia, sino que agranda la de un peludo o una vizcachera abandonada y la acomoda a su gusto. Vive de lo que haya: un huevo, un ratón, fruta, lo que el campo dé ese día. Por eso aguanta donde otros ya no — se acomoda a todo, hasta a nosotros."
   },
   {
     "id": "venado",
@@ -219,6 +259,8 @@
       { "nivel": 8, "movimientoId": "golpe_rapido" },
       { "nivel": 14, "movimientoId": "carrera" }
     ],
-    "spriteKey": "sprite_ciervo"
+    "spriteKey": "sprite_ciervo",
+    "habitatManual": "Antes, toda la pampa. Hoy, casi en ninguna parte.",
+    "descripcionCatalogo": "A este no lo busqué ni me lo crucé en el campo: me lo entregaron, y prefiero no anotar de qué manos. Dicen los viejos que antes la pampa entera estaba poblada de venados, que se los veía a cientos desde el caballo. Yo en todo el viaje no había visto ni uno. No los terminó el que sale a cazarlos, aunque ayudó — los fue borrando el campo mismo, el alambre, el arado, la hacienda comiéndose el pasto que era de ellos. Ahora tengo uno conmigo. Es poco y es tarde, pero es lo que pude."
   }
 ]

@@ -1,4 +1,6 @@
 import { cargarCatalogoProgreso } from '@/data/loaders/loadProgress';
+import { BIOMES } from '@/data/loaders/loadBiomes';
+import { DATOS_ENTRENADORES } from '@/data/loaders/loadTrainers';
 
 export interface ProgressoGuardado {
   flags: Record<string, boolean>;
@@ -7,6 +9,20 @@ export interface ProgressoGuardado {
 }
 
 let estado: ProgressoGuardado = { flags: {}, counters: {}, variables: {} };
+
+// Precomputed once at load time: flagDerrota → flagCompletado del bioma correspondiente.
+const _flagDerrota_a_flagCompletado: Map<string, string> = (() => {
+  const m = new Map<string, string>();
+  for (const trainer of DATOS_ENTRENADORES) {
+    if (!trainer.flagDerrota) continue;
+    for (const bioma of Object.values(BIOMES)) {
+      if (bioma.jefe === trainer.id) {
+        m.set(trainer.flagDerrota, bioma.flagCompletado);
+      }
+    }
+  }
+  return m;
+})();
 
 export function inicializarProgreso(guardado?: Partial<ProgressoGuardado>): void {
   const cat = cargarCatalogoProgreso();
@@ -50,9 +66,22 @@ export function setearFlag(id: string, valor: boolean): void {
   if (!(id in cat.flags)) {
     throw new Error(`[Progress] Flag desconocida: "${id}". Declarala en progress.json → flags.`);
   }
+
+  // Determinar y validar la flag de completado ANTES de mutar cualquier estado.
+  let flagCompletado: string | undefined;
+  if (valor) {
+    flagCompletado = _flagDerrota_a_flagCompletado.get(id);
+    if (flagCompletado !== undefined && !(flagCompletado in cat.flags)) {
+      throw new Error(
+        `[Progress] La flag "${flagCompletado}" no está declarada en progress.json. Agregala antes de usarla.`,
+      );
+    }
+  }
+
+  // Todas las validaciones pasaron — mutar de forma atómica.
   estado.flags[id] = valor;
-  if (id === 'trainer.capataz_defeated' && valor === true) {
-    estado.flags['biome.pampa_completed'] = true;
+  if (flagCompletado !== undefined) {
+    estado.flags[flagCompletado] = true;
   }
 }
 

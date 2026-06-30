@@ -1,6 +1,7 @@
 [
   {
     "id": "peon",
+    "biomaId": "pampa",
     "nombre": "El Peón",
     "tileX": 7,
     "tileY": 4,
@@ -8,7 +9,7 @@
     "visionTiles": 4,
     "equipo": [
       {
-        "especieId": "mara",
+        "especieId": "liebre",
         "nivel": 7
       }
     ],
@@ -20,6 +21,7 @@
   },
   {
     "id": "maestra",
+    "biomaId": "pampa",
     "nombre": "La Maestra Rural",
     "tileX": 23,
     "tileY": 11,
@@ -44,6 +46,7 @@
   },
   {
     "id": "veterinaria",
+    "biomaId": "pampa",
     "nombre": "La Bióloga",
     "tileX": 22,
     "tileY": 18,
@@ -62,6 +65,7 @@
   },
   {
     "id": "cazador_1",
+    "biomaId": "pampa",
     "nombre": "Don Hilario",
     "tileX": 29,
     "tileY": 10,
@@ -85,6 +89,7 @@
   },
   {
     "id": "cazador_2",
+    "biomaId": "pampa",
     "nombre": "Bartolo",
     "tileX": 35,
     "tileY": 17,
@@ -111,6 +116,7 @@
   },
   {
     "id": "peon_eulogio",
+    "biomaId": "pampa",
     "nombre": "Eulogio",
     "tileX": 53,
     "tileY": 12,
@@ -118,7 +124,7 @@
     "visionTiles": 1,
     "equipo": [
       {
-        "especieId": "mara",
+        "especieId": "liebre",
         "nivel": 12
       },
       {
@@ -138,6 +144,7 @@
   },
   {
     "id": "peon_evaristo",
+    "biomaId": "pampa",
     "nombre": "Evaristo",
     "tileX": 54,
     "tileY": 15,
@@ -161,6 +168,7 @@
   },
   {
     "id": "capataz",
+    "biomaId": "pampa",
     "nombre": "El Capataz",
     "tileX": 54,
     "tileY": 9,
@@ -193,6 +201,7 @@
   },
   {
     "id": "trainer_1780193209975",
+    "biomaId": "pampa",
     "nombre": "Juan",
     "tileX": 35,
     "tileY": 5,
