@@ -15,6 +15,7 @@ import { resolverFootprint } from '@/utils/worldObjectFootprint';
 import { intentarEncuentro } from '@/systems/EncounterSystem';
 import { crearRNG } from '@/utils/rng';
 import type { RNG } from '@/utils/rng';
+import { AudioManager } from '@/audio/AudioManager';
 
 const TILE_AGUA = 3;
 const FADE_OUT_MS = 225;
@@ -60,6 +61,10 @@ export class OverworldScene extends Phaser.Scene {
     this.tilesObjetosMundo = new Set();
     this.pasosSinGuardar = 0;
     this.dialogoActivo = false;
+
+    // No-op si ya suena el mismo track (ej. vuelta desde Catálogo o Libreta).
+    // Crossfade automático desde batalla cuando desdeBatalla=true.
+    AudioManager.playOverworld(GameState.datos.biomaActual);
 
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
     this.rng = crearRNG(Math.floor(Math.random() * 0xffffffff));
