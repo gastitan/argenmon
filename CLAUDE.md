@@ -22,7 +22,7 @@
 
 | Bioma | Estado |
 |-------|--------|
-| Pampa | ✅ Completo (funcional y visual), desplegado en itch.io (testing privado) |
+| Pampa | ✅ Completo (funcional y visual), publicado en itch.io (página pública) |
 | Delta del Paraná | Próximo. Venado de las pampas reasignado acá como encuentro raro |
 | Chaco | Planeado |
 | Yungas | Planeado |
@@ -57,7 +57,7 @@ Ante conflicto entre prioridades, gana la de número más bajo.
 - **Pipeline de sprites:** Python / Pillow (paleta, alpha, LANCZOS/NEAREST)
 - **Walk-cycles:** PixelLab (generación de spritesheets de caminata)
 - **Editor de mapas:** `tools/map-editor.html` (browser-based, fuente de verdad de `map_pampa.json`)
-- **Deploy:** itch.io (embed 960×720, visibilidad Restricted)
+- **Deploy:** itch.io (embed 960×720, página pública)
 
 **No introducir librerías nuevas sin justificación.** Si algo se resuelve con Phaser puro, se hace con Phaser puro.
 
@@ -187,7 +187,7 @@ En lugar de "Pokébola" se usa **"Trampa"** (más coherente con la ambientación
 
 ```
 prob_captura = ((3 × hp_max - 2 × hp_actual) × tasa_base × bonus_trampa) / (3 × hp_max)
-estado alterado (envenenada, dormida): bonus ×1.5
+estado alterado (hoy solo existe envenenada): bonus ×1.5
 ```
 
 ---
@@ -224,7 +224,8 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 ## 13. Estado implementado (junio 2026)
 
 **Combate:**
-- BattleSystem completo: daño, STAB, efectividad, críticos, estados (veneno, sueño), captura con trampas.
+- BattleSystem completo: daño, STAB, efectividad, críticos, veneno (único estado implementado; daña al cierre de cada turno y persiste entre combates hasta curarse con la bióloga), captura con trampas.
+- Sin PP en ningún movimiento se usa `esfuerzo_final` (`moves.json`). Un movimiento con 0 PP no se puede elegir.
 - Eventos de batalla tipados, procesados secuencialmente (mensaje → animación HP 500 ms → siguiente).
 - Invariantes de equipo (primera viva al iniciar; desmayadas no seleccionables).
 - Animaciones de desmayo (600 ms).

@@ -11,7 +11,7 @@ import type { CriaturaGuardada } from '@/state/GameState';
 import { BattleSystem } from '@/systems/BattleSystem';
 import type { AccionJugador, EventoBatalla } from '@/systems/BattleSystem';
 import { nuevosMovimientosAlSubir } from '@/systems/Movepool';
-import { hayAlgunaViva, primeraVivaIdx } from '@/state/equipoUtils';
+import { hayAlgunaViva, primeraVivaIdx, restaurarCriatura } from '@/state/equipoUtils';
 import { DialogBox } from '@/ui/DialogBox';
 import { BattleMenu, type OpcionBattle } from '@/ui/BattleMenu';
 import { MoveMenu } from '@/ui/MoveMenu';
@@ -88,13 +88,7 @@ export class BattleScene extends Phaser.Scene {
     this.keyZ = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
 
     const guardados = GameState.datos.equipo;
-    let equipo = guardados.map((g) => {
-      const c = new Criatura(ESPECIES[g.especieId], g.nivel, g.movimientosActuales);
-      c.hpActual = g.hpActual;
-      c.movimientosAprendidos = [...g.movimientosAprendidos];
-      g.ppActuales.forEach((pp, i) => { if (c.movimientos[i]) c.movimientos[i].ppActual = pp; });
-      return c;
-    });
+    let equipo = guardados.map(restaurarCriatura);
     if (equipo.length === 0) equipo = [new Criatura(ESPECIES.hornero, 5)];
     this.equipoJugador = equipo;
 
@@ -584,8 +578,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private mostrarMovimientos(): void {
-    this.faseUI = 'movimientos';
     const jugador = this.sistema.estado.jugador;
+    if (jugador.sinPP) {
+      this.mostrarMensajesSecuenciales(
+        [`¡A ${jugador.especie.nombre} no le quedan PP!`],
+        () => this.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 }),
+      );
+      return;
+    }
+    this.faseUI = 'movimientos';
     this.moveMenu.mostrar(
       jugador.movimientos,
       (idx) => this.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idx }),

@@ -69,7 +69,7 @@ export class MoveMenu {
     onCancelar: () => void,
   ): void {
     this.movimientos = movimientos;
-    this.seleccion = 0;
+    this.seleccion = Math.max(0, movimientos.findIndex((m) => m.ppActual > 0));
     this.onConfirmar = onConfirmar;
     this.onCancelar = onCancelar;
 
@@ -77,7 +77,7 @@ export class MoveMenu {
       const m = movimientos[i];
       if (m) {
         this.items[i].setText(`${m.movimiento.nombre}\nPP ${m.ppActual}/${m.movimiento.pp}`);
-        this.items[i].setAlpha(1);
+        this.items[i].setAlpha(m.ppActual > 0 ? 1 : 0.4);
       } else {
         this.items[i].setText('');
         this.items[i].setAlpha(0.4);
@@ -108,7 +108,10 @@ export class MoveMenu {
       this.seleccion = (this.seleccion + 1) % total;
       this.actualizarCursor();
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.confirm)) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.keys.confirm) &&
+      this.movimientos[this.seleccion].ppActual > 0
+    ) {
       this.setVisible(false);
       this.onConfirmar?.(this.seleccion);
     }

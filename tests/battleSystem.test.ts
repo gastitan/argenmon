@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { BattleSystem } from '@/systems/BattleSystem';
 import { Criatura } from '@/entities/Criatura';
 import { ESPECIES } from '@/data/creatures';
+import { TRAMPAS } from '@/data/items';
+import { crearCriaturaGuardada } from '@/state/GameState';
+import { restaurarCriatura } from '@/state/equipoUtils';
 
 function mkHornero(nivel = 5): Criatura {
   return new Criatura(ESPECIES.hornero, nivel);
@@ -151,5 +154,96 @@ describe('BattleSystem — determinismo', () => {
       return sys.estado.rival.hpActual;
     }
     expect(correrBatalla(123)).toBe(correrBatalla(123));
+  });
+});
+
+describe('BattleSystem — PP agotados', () => {
+  it('un movimiento sin PP no se ejecuta ni consume el turno', () => {
+    const jugador = mkHornero(10);
+    const rival = mkMara(10);
+    jugador.movimientos[0].ppActual = 0;
+    const sys = new BattleSystem([jugador], [rival], { seed: 3 });
+    sys.iniciar();
+    const eventos = sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+    expect(rival.hpActual).toBe(rival.hpMax);
+    expect(jugador.hpActual).toBe(jugador.hpMax);
+    expect(sys.estado.turno).toBe(0);
+    expect(sys.estado.fase).toBe('esperando_input');
+    expect(eventos.some((e) => e.mensaje?.includes('PP'))).toBe(true);
+  });
+
+  it('sin PP en ningún movimiento, el jugador usa Esfuerzo Final', () => {
+    const jugador = mkHornero(10);
+    const rival = new Criatura(ESPECIES.peludo, 10);
+    jugador.movimientos.forEach((m) => { m.ppActual = 0; });
+    const sys = new BattleSystem([jugador], [rival], { seed: 3 });
+    sys.iniciar();
+    const eventos = sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+    expect(eventos.some((e) => e.mensaje?.includes('Hornero usó Esfuerzo Final'))).toBe(true);
+    expect(rival.hpActual).toBeLessThan(rival.hpMax);
+  });
+
+  it.each([true, false])('sin PP, el rival usa Esfuerzo Final (esWild=%s)', (esWild) => {
+    const jugador = new Criatura(ESPECIES.peludo, 10);
+    const rival = mkHornero(10);
+    rival.movimientos.forEach((m) => { m.ppActual = 0; });
+    const sys = new BattleSystem([jugador], [rival], { seed: 3, esWild });
+    sys.iniciar();
+    const eventos = sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+    expect(eventos.some((e) => e.mensaje?.includes('Hornero usó Esfuerzo Final'))).toBe(true);
+  });
+});
+
+describe('BattleSystem — veneno en todos los turnos', () => {
+  it('daña al rival cuando el jugador cambia de criatura', () => {
+    const rival = new Criatura(ESPECIES.peludo, 10);
+    rival.estadoAlterado = 'envenenado';
+    const sys = new BattleSystem([mkHornero(10), new Criatura(ESPECIES.peludo, 10)], [rival], { seed: 3 });
+    sys.iniciar();
+    const eventos = sys.ejecutarTurno({ tipo: 'cambiar', idx: 1 });
+    expect(eventos.filter((e) => e.tipo === 'danio_veneno_rival')).toHaveLength(1);
+    expect(rival.hpActual).toBeLessThan(rival.hpMax);
+  });
+
+  it('daña a ambos cuando falla una trampa', () => {
+    const jugador = new Criatura(ESPECIES.peludo, 10);
+    const rival = new Criatura(ESPECIES.peludo, 10);
+    jugador.estadoAlterado = 'envenenado';
+    rival.estadoAlterado = 'envenenado';
+    const sys = new BattleSystem([jugador], [rival], { seed: 5 });
+    sys.iniciar();
+    const eventos = sys.ejecutarTurno({ tipo: 'trampa', trampa: TRAMPAS.trampaComun });
+    expect(eventos.some((e) => e.tipo === 'captura_fallo')).toBe(true);
+    expect(eventos.filter((e) => e.tipo === 'danio_veneno_rival')).toHaveLength(1);
+    expect(eventos.filter((e) => e.tipo === 'danio_veneno_jugador')).toHaveLength(1);
+  });
+
+  it('si el veneno desmaya al rival tras una trampa fallida, es victoria', () => {
+    const rival = new Criatura(ESPECIES.peludo, 10);
+    rival.estadoAlterado = 'envenenado';
+    // tasa 0 para garantizar que la trampa falle con el rival casi sin HP
+    const trampa = { ...TRAMPAS.trampaComun, bonusTrampa: 0 };
+    rival.hpActual = 1;
+    const sys = new BattleSystem([new Criatura(ESPECIES.peludo, 10)], [rival], { seed: 5 });
+    sys.iniciar();
+    sys.ejecutarTurno({ tipo: 'trampa', trampa });
+    expect(sys.estado.resultado).toBe('victoria');
+  });
+});
+
+describe('restaurarCriatura', () => {
+  it('conserva HP, PP y veneno guardados al entrar a otro combate', () => {
+    const guardada = crearCriaturaGuardada('hornero', 10);
+    guardada.hpActual = 7;
+    guardada.ppActuales[0] = 0;
+    guardada.estadoAlterado = 'envenenado';
+    const criatura = restaurarCriatura(guardada);
+    expect(criatura.hpActual).toBe(7);
+    expect(criatura.movimientos[0].ppActual).toBe(0);
+    expect(criatura.estadoAlterado).toBe('envenenado');
+  });
+
+  it('sin estado alterado queda en null', () => {
+    expect(restaurarCriatura(crearCriaturaGuardada('hornero', 10)).estadoAlterado).toBeNull();
   });
 });
