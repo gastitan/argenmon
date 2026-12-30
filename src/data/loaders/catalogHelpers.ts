@@ -128,3 +128,22 @@ export function biomasDesbloqueados(
     (biomaId) => biomaId === biomaActual || getFlag(biomes[biomaId].flagCompletado),
   );
 }
+
+// Forma del sello de estado, compartida entre el índice y la ficha. Se dibuja
+// con Graphics: Press Start 2P no tiene glifos confiables fuera de Latin-1.
+export type FormaSello = 'relleno' | 'hueco';
+
+export function formaSello(estado: 'visto' | 'capturado'): FormaSello {
+  return estado === 'capturado' ? 'relleno' : 'hueco';
+}
+
+// Cuenta especies capturadas (no 'visto') sobre el total de especies de un bioma.
+// Bioma inexistente o sin especies registradas → { capturados: 0, total: 0 }.
+export function contarCapturasPorBioma(
+  catalogo: Partial<Record<string, 'visto' | 'capturado'>>,
+  biomaId: string,
+): { capturados: number; total: number } {
+  const especies = MAPA_ESPECIES_POR_BIOMA.get(biomaId) ?? [];
+  const capturados = especies.filter((especieId) => catalogo[especieId] === 'capturado').length;
+  return { capturados, total: especies.length };
+}

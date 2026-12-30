@@ -15,6 +15,7 @@ import { resolverFootprint } from '@/utils/worldObjectFootprint';
 import { intentarEncuentro } from '@/systems/EncounterSystem';
 import { crearRNG } from '@/utils/rng';
 import type { RNG } from '@/utils/rng';
+import { AudioManager } from '@/audio/AudioManager';
 
 const TILE_AGUA = 3;
 const FADE_OUT_MS = 225;
@@ -37,7 +38,7 @@ export class OverworldScene extends Phaser.Scene {
   private player!: Player;
   private map!: Phaser.Tilemaps.Tilemap;
   private layer!: Phaser.Tilemaps.TilemapLayer;
-  private debugText!: Phaser.GameObjects.Text;
+  private debugText?: Phaser.GameObjects.Text; // solo en dev
   private rng!: RNG;
   private marcadores: MarcadorEntrenador[] = [];
   private marcadoresCiviles: MarcadorCivil[] = [];
@@ -60,6 +61,10 @@ export class OverworldScene extends Phaser.Scene {
     this.tilesObjetosMundo = new Set();
     this.pasosSinGuardar = 0;
     this.dialogoActivo = false;
+
+    // No-op si ya suena el mismo track (ej. vuelta desde Catálogo o Libreta).
+    // Crossfade automático desde batalla cuando desdeBatalla=true.
+    AudioManager.playOverworld(GameState.datos.biomaActual);
 
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
     this.rng = crearRNG(Math.floor(Math.random() * 0xffffffff));
@@ -90,19 +95,21 @@ export class OverworldScene extends Phaser.Scene {
     this.crearMarcadoresEntrenadores();
     this.crearMarcadoresCiviles();
 
-    this.debugText = this.add
-      .text(OVERWORLD_LAYOUT.DEBUG_TEXT_POS.x, OVERWORLD_LAYOUT.DEBUG_TEXT_POS.y, '', {
-        fontFamily: FONT,
-        fontSize: '8px',
-        color: PALETA_HEX.oscurisimo,
-        backgroundColor: PALETA_HEX.clarisimo,
-      })
-      .setScrollFactor(0)
-      .setDepth(1000);
+    if (import.meta.env.DEV) {
+      this.debugText = this.add
+        .text(OVERWORLD_LAYOUT.DEBUG_TEXT_POS.x, OVERWORLD_LAYOUT.DEBUG_TEXT_POS.y, '', {
+          fontFamily: FONT,
+          fontSize: '8px',
+          color: PALETA_HEX.oscurisimo,
+          backgroundColor: PALETA_HEX.clarisimo,
+        })
+        .setScrollFactor(0)
+        .setDepth(1000);
 
-    this.input.keyboard?.on('keydown-B', () => {
-      this.scene.start(SCENE_KEYS.Battle, { tipo: 'debug' });
-    });
+      this.input.keyboard?.on('keydown-B', () => {
+        this.scene.start(SCENE_KEYS.Battle, { tipo: 'debug' });
+      });
+    }
 
     this.input.keyboard?.on('keydown-C', () => {
       if (!this.dialogoActivo) this.scene.start(SCENE_KEYS.Catalog);
@@ -329,12 +336,12 @@ export class OverworldScene extends Phaser.Scene {
         this.irABatalla({ tipo: 'wild', ...resultado });
         return;
       }
-      this.debugText.setText(`${tileData.terreno} (${tx},${ty}) zona:${zoneId}`);
-    } else {
+      this.debugText?.setText(`${tileData.terreno} (${tx},${ty}) zona:${zoneId}`);
+    } else if (import.meta.env.DEV) {
       const nomEspecie = GameState.datos.equipo[0]
         ? ESPECIES[GameState.datos.equipo[0].especieId].nombre
         : 'Hornero';
-      this.debugText.setText(`${nomEspecie} — B=debug`);
+      this.debugText?.setText(`${nomEspecie} — B=debug`);
     }
   }
 

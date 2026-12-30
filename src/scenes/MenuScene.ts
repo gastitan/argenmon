@@ -59,6 +59,10 @@ export class MenuScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
 
+    if (this.textures.exists('title_bg')) {
+      this.add.image(0, 0, 'title_bg').setOrigin(0, 0);
+    }
+
     this.add
       .text(GAME_WIDTH / 2, MENU_LAYOUT.TITLE_Y, 'CRIOLLOS', {
         fontFamily: FONT,
@@ -66,14 +70,16 @@ export class MenuScene extends Phaser.Scene {
         color: PALETA_HEX.oscurisimo,
         fontStyle: 'bold',
       })
+      .setStroke('#ffffff', 3)
       .setOrigin(0.5);
 
     this.add
-      .text(GAME_WIDTH / 2, MENU_LAYOUT.SUBTITLE_Y, 'fauna pampeana', {
+      .text(GAME_WIDTH / 2, MENU_LAYOUT.SUBTITLE_Y, 'fauna argentina', {
         fontFamily: FONT,
         fontSize: '8px',
         color: PALETA_HEX.oscuro,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0.5);
 
     // Menú principal
@@ -83,6 +89,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0, 0.5);
 
     this.optNueva = this.add
@@ -91,6 +98,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0, 0.5);
 
     if (!this.controller.continuarHabilitada) {
@@ -104,6 +112,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '7px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0.5)
       .setVisible(false);
 
@@ -113,6 +122,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '7px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0.5)
       .setVisible(false);
 
@@ -123,6 +133,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0, 0.5)
       .setVisible(false);
 
@@ -132,6 +143,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0, 0.5)
       .setVisible(false);
 
@@ -142,6 +154,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0.5)
       .setVisible(false);
 
@@ -152,6 +165,7 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '8px',
         color: PALETA_HEX.oscurisimo,
       })
+      .setStroke('#ffffff', 2)
       .setOrigin(0, 0.5);
 
     this.blinkTimer = this.time.addEvent({

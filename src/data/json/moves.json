@@ -405,5 +405,16 @@
     "pp": 15,
     "prioridad": 0,
     "efecto": null
+  },
+  {
+    "id": "esfuerzo_final",
+    "nombre": "Esfuerzo Final",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 30,
+    "precision": 100,
+    "pp": 1,
+    "prioridad": 0,
+    "efecto": null
   }
 ]

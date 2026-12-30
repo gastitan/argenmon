@@ -59,6 +59,10 @@ export class Criatura {
     return this.hpActual > 0;
   }
 
+  get sinPP(): boolean {
+    return this.movimientos.every((m) => m.ppActual <= 0);
+  }
+
   recibirDanio(cantidad: number): void {
     this.hpActual = Math.max(0, this.hpActual - cantidad);
   }

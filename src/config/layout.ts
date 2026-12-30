@@ -75,13 +75,20 @@ export const CATALOG_LAYOUT = {
   LIST_ITEM_H: 14,
   VIEWPORT_ROWS: 14,
   CURSOR_X: 4,
+  SELLO_X: 12,
+  NOMBRE_X: 20,
+  TIPO_X: 312,   // borde derecho, = GAME_WIDTH - 8; origin(1,0)
+  LIST_CHAR_W: 7,          // Press Start 2P es monoespaciada: avance = font-size (7px)
+  NOMBRE_TIPO_GAP: 7,      // separación mínima nombre ↔ tipo (1 carácter)
+  SELLO_SIZE: 4,
+  SELLO_OFFSET_Y: 2,       // top del sello relativo al top del texto de 7px (centrado)
   TEXT_X: 14,
   FOOTER_Y: 228,
   SCROLL_ARROW_UP_X: 160,
   SCROLL_ARROW_UP_Y: 19,
   SCROLL_ARROW_DOWN_X: 160,
   SCROLL_ARROW_DOWN_Y: 216,
-  SCROLL_ARROW_FONT_SIZE: '8px',
+  SCROLL_ARROW_H: 4,       // filas del triángulo; ancho de base = 2·H − 1
   SCROLL_BLINK_DURATION: 450,
   SCROLL_BLINK_ALPHA_MIN: 0.2,
 
@@ -90,6 +97,8 @@ export const CATALOG_LAYOUT = {
   FICHA_SPRITE_CY: 56,   // centro y del sprite 64×64 (y=24..88)
   FICHA_SPRITE_SIZE: 64,
   FICHA_INFO_X: 80,
+  FICHA_ESTADO_Y: 38,
+  FICHA_ESTADO_TEXT_DX: 8, // texto de estado a la derecha del sello
   FICHA_SEP_Y: 96,
   FICHA_DESC_Y: 104,
 } as const;

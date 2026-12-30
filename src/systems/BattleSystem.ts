@@ -1,5 +1,6 @@
 import { Criatura } from '@/entities/Criatura';
 import type { Movimiento } from '@/data/moves';
+import { MOVIMIENTOS } from '@/data/moves';
 import type { Trampa } from '@/data/items';
 import { damageFormula } from '@/utils/formulas';
 import { efectividadCombinada } from '@/data/types';
@@ -74,6 +75,9 @@ export interface OpcionesBattle {
   entrenadorNombre?: string;
   iniciarDesde?: number;
 }
+
+// Ataque de emergencia cuando una criatura agotó los PP de todos sus movimientos.
+const MOV_SIN_PP = 'esfuerzo_final';
 
 const MULT_EVASION = [1.0, 0.75, 0.60] as const;
 
@@ -169,8 +173,7 @@ export class BattleSystem {
     // El rival ataca después del cambio
     const movRival = this.elegirMovimientoRival();
     this.aplicarAtaque(this._estado.rival, movRival, this._estado.jugador, true);
-    this._estado.turno++;
-    this.verificarFinTurno();
+    this.cerrarTurno();
     return this.vaciarCola();
   }
 
@@ -197,8 +200,7 @@ export class BattleSystem {
       this.emitir({ tipo: 'captura_fallo', mensaje: `¡${this._estado.rival.especie.nombre} escapó de la trampa!` });
       const movRival = this.elegirMovimientoRival();
       this.aplicarAtaque(this._estado.rival, movRival, this._estado.jugador, true);
-      this._estado.turno++;
-      this.verificarFinTurno();
+      this.cerrarTurno();
     }
 
     return this.vaciarCola();
@@ -207,37 +209,45 @@ export class BattleSystem {
   // ── Ataque ──────────────────────────────────────────────────────────────────
 
   private resolverAtaque(movimientoIdx: number): EventoBatalla[] {
-    const movJugador = this._estado.jugador.movimientos[movimientoIdx];
-    if (!movJugador) return this.vaciarCola();
+    const elegido = this._estado.jugador.movimientos[movimientoIdx];
+    const sinPP = this._estado.jugador.sinPP;
+    if (!sinPP && (!elegido || elegido.ppActual <= 0)) {
+      this.emitir({ tipo: 'mensaje', mensaje: '¡No quedan PP para ese movimiento!' });
+      this._estado.fase = 'esperando_input';
+      return this.vaciarCola();
+    }
+    const movJugador = sinPP ? MOVIMIENTOS[MOV_SIN_PP] : elegido.movimiento;
 
     const movRival = this.elegirMovimientoRival();
     const jugadorPrimero = this.determinarOrden(
-      this._estado.jugador, movJugador.movimiento,
+      this._estado.jugador, movJugador,
       this._estado.rival, movRival,
     );
 
     if (jugadorPrimero) {
-      this.aplicarAtaque(this._estado.jugador, movJugador.movimiento, this._estado.rival, false);
+      this.aplicarAtaque(this._estado.jugador, movJugador, this._estado.rival, false);
       if (this._estado.rival.estaVivo) {
         this.aplicarAtaque(this._estado.rival, movRival, this._estado.jugador, true);
       }
     } else {
       this.aplicarAtaque(this._estado.rival, movRival, this._estado.jugador, true);
       if (this._estado.jugador.estaVivo) {
-        this.aplicarAtaque(this._estado.jugador, movJugador.movimiento, this._estado.rival, false);
+        this.aplicarAtaque(this._estado.jugador, movJugador, this._estado.rival, false);
       }
     }
 
-    this._estado.turno++;
-
-    if (this._estado.rival.estaVivo) this.aplicarVeneno(this._estado.rival, false);
-    if (this._estado.jugador.estaVivo) this.aplicarVeneno(this._estado.jugador, true);
-
-    this.verificarFinTurno();
+    this.cerrarTurno();
     return this.vaciarCola();
   }
 
   // ── Fin de turno + switches automáticos ────────────────────────────────────
+
+  private cerrarTurno(): void {
+    this._estado.turno++;
+    if (this._estado.rival.estaVivo) this.aplicarVeneno(this._estado.rival, false);
+    if (this._estado.jugador.estaVivo) this.aplicarVeneno(this._estado.jugador, true);
+    this.verificarFinTurno();
+  }
 
   private verificarFinTurno(): void {
     // Auto-switch rival si se desmayó y quedan criaturas
@@ -299,6 +309,7 @@ export class BattleSystem {
 
   private elegirMovimientoRival(): Movimiento {
     const movs = this._estado.rival.movimientos.filter((m) => m.ppActual > 0);
+    if (movs.length === 0) return MOVIMIENTOS[MOV_SIN_PP];
 
     // AI de entrenador: elige el movimiento de mayor daño esperado
     if (!this.esWild) {
@@ -319,7 +330,7 @@ export class BattleSystem {
 
     // Wild o solo movimientos de estado: random
     const idx = this.rng.rangoEntero(0, movs.length - 1);
-    return (movs[idx] ?? this._estado.rival.movimientos[0]).movimiento;
+    return movs[idx].movimiento;
   }
 
   private determinarOrden(a: Criatura, movA: Movimiento, b: Criatura, movB: Movimiento): boolean {

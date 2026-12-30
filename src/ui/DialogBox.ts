@@ -48,15 +48,18 @@ export class DialogBox {
     });
   }
 
-  /** Salta el typewriter (al apretar A). Si ya terminó, llama onDone. */
+  /** Salta el typewriter (al apretar Z). Si ya terminó, llama onDone una sola vez. */
   skip(): void {
     if (this.displayedChars < this.fullText.length) {
       if (this.timer) this.timer.remove();
       this.text.setText(this.fullText);
       this.displayedChars = this.fullText.length;
     } else {
+      // Consumir onDone: nullificar ANTES de llamar para evitar doble disparo.
+      const cb = this.onDone;
+      this.onDone = null;
       this.setVisible(false);
-      this.onDone?.();
+      cb?.();
     }
   }
 

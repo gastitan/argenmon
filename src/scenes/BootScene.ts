@@ -4,6 +4,8 @@ import { CHARACTER_SPRITES } from '@/data/loaders/loadCharacterSprites';
 import { BIOMES } from '@/data/loaders/loadBiomes';
 import { ASSETS_POR_BIOMA, derivarEspeciesDelBioma } from '@/data/loaders/loadBiomeAssets';
 import { ESPECIES } from '@/data/loaders/loadCreatures';
+import { MUSICA } from '@/data/loaders/loadMusic';
+import { AudioManager } from '@/audio/AudioManager';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -16,6 +18,7 @@ export class BootScene extends Phaser.Scene {
     });
 
     // GLOBAL — transversal a todos los biomas
+    this.load.image('title_bg', 'assets/ui/title_bg.png');
     this.load.image('player_sprite', 'assets/sprites/characters/player.png');
     this.load.spritesheet('joaquin_walk', 'assets/sprites/characters/player_walk.png', { frameWidth: 16, frameHeight: 16 });
     for (const sprite of CHARACTER_SPRITES) {
@@ -43,6 +46,18 @@ export class BootScene extends Phaser.Scene {
         }
         const { spriteKey } = especie;
         this.load.image(spriteKey, `assets/sprites/creatures/${spriteKey.replace('sprite_', '')}.png`);
+      }
+    }
+
+    // Tracks de música — recorre MUSICA para no hardcodear keys.
+    // Los .ogg pueden no existir aún; el loaderror de arriba los logea sin crashear.
+    const tracksCargados = new Set<string>();
+    for (const config of Object.values(MUSICA)) {
+      for (const key of [config.overworldTrack, config.battleTrack]) {
+        if (!tracksCargados.has(key)) {
+          tracksCargados.add(key);
+          this.load.audio(key, `assets/audio/${key}.ogg`);
+        }
       }
     }
 
@@ -98,6 +113,7 @@ export class BootScene extends Phaser.Scene {
 
     tilesetTex.source[0].update();
 
+    AudioManager.init(this.game);
     this.scene.start(SCENE_KEYS.Menu);
   }
 

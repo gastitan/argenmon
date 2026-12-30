@@ -22,7 +22,7 @@
 
 | Bioma | Estado |
 |-------|--------|
-| Pampa | ✅ Completo (funcional y visual), desplegado en itch.io (testing privado) |
+| Pampa | ✅ Completo (funcional y visual), publicado en itch.io (página pública) |
 | Delta del Paraná | Próximo. Venado de las pampas reasignado acá como encuentro raro |
 | Chaco | Planeado |
 | Yungas | Planeado |
@@ -57,7 +57,7 @@ Ante conflicto entre prioridades, gana la de número más bajo.
 - **Pipeline de sprites:** Python / Pillow (paleta, alpha, LANCZOS/NEAREST)
 - **Walk-cycles:** PixelLab (generación de spritesheets de caminata)
 - **Editor de mapas:** `tools/map-editor.html` (browser-based, fuente de verdad de `map_pampa.json`)
-- **Deploy:** itch.io (embed 960×720, visibilidad Restricted)
+- **Deploy:** itch.io (embed 960×720, página pública)
 
 **No introducir librerías nuevas sin justificación.** Si algo se resuelve con Phaser puro, se hace con Phaser puro.
 
@@ -187,7 +187,7 @@ En lugar de "Pokébola" se usa **"Trampa"** (más coherente con la ambientación
 
 ```
 prob_captura = ((3 × hp_max - 2 × hp_actual) × tasa_base × bonus_trampa) / (3 × hp_max)
-estado alterado (envenenada, dormida): bonus ×1.5
+estado alterado (hoy solo existe envenenada): bonus ×1.5
 ```
 
 ---
@@ -200,6 +200,7 @@ estado alterado (envenenada, dormida): bonus ×1.5
 - **Una clase/sistema por archivo.** Archivos chicos.
 - **Comentarios solo cuando el código no se explica solo.**
 - **Sin estado global mutable fuera de los sistemas.**
+- **Press Start 2P no tiene mayúsculas acentuadas (Á/É/Í/Ó/Ú) ni símbolos fuera de Latin-1.** Nunca aplicar `.toUpperCase()` a strings de contenido en español. Para iconografía de UI usar formas dibujadas con Graphics, no caracteres Unicode.
 
 ---
 
@@ -223,7 +224,8 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 ## 13. Estado implementado (junio 2026)
 
 **Combate:**
-- BattleSystem completo: daño, STAB, efectividad, críticos, estados (veneno, sueño), captura con trampas.
+- BattleSystem completo: daño, STAB, efectividad, críticos, veneno (único estado implementado; daña al cierre de cada turno y persiste entre combates hasta curarse con la bióloga), captura con trampas.
+- Sin PP en ningún movimiento se usa `esfuerzo_final` (`moves.json`). Un movimiento con 0 PP no se puede elegir.
 - Eventos de batalla tipados, procesados secuencialmente (mensaje → animación HP 500 ms → siguiente).
 - Invariantes de equipo (primera viva al iniciar; desmayadas no seleccionables).
 - Animaciones de desmayo (600 ms).
@@ -243,6 +245,10 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 
 **Catálogo:**
 - `CatalogScene` accesible con tecla C. Fichas (`descripcionCatalogo` + `habitatManual`) escritas para toda la fauna de Pampa.
+- Índice con header "Catálogo de Joaquín", contador de capturas por bioma en el separador (`— Pampa húmeda · 9/11 —`), sellos de estado y flechas de scroll dibujados con Graphics (no glifos). Test guardrail de largo de nombre derivado de `CATALOG_LAYOUT`.
+
+**Narrativa:**
+- `BiomeIntroScene` (página de libreta al iniciar partida nueva, data-driven en `biome_intros.json`) muestra la leyenda "Propiedad de Joaquín…": así el jugador se entera del nombre del protagonista sin romper la convención del protagonista silencioso. El header del catálogo ("Catálogo de Joaquín") lo refuerza.
 
 **Otros:**
 - Guardado: localStorage, clave `pampamon_save_v5`. Bumpear la versión en cambios estructurales del estado.
@@ -253,8 +259,7 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 
 ## 14. Deuda técnica conocida
 
-- **CatalogScene:** dos errores `tsc --noEmit` pendientes; contraste bajo en el display de tipo del índice. Pendiente incorporar las criaturas post-launch (Sabueso, Jabalí, Venado, Coipo, Zorro) al índice y agregar header "Catálogo de Joaquín".
-- **Deuda narrativa de Joaquín:** el juego nunca le comunica al jugador que el protagonista se llama Joaquín (es mudo y ausente del diálogo). Falta solución diegética (ej.: nota "Propiedad de Joaquín" en la primera página de la libreta) sin romper la convención del protagonista silencioso.
+- **CatalogScene:** flechas de scroll sin verificar in-vivo (el scroll no se dispara con 12 filas en un viewport de 14). La flecha inferior (x=160) cae dentro de la última fila visible: un nombre de más de ~20 caracteres la pisaría.
 - **Distribución de XP (bloqueada):** solo la criatura activa al final del combate recibe XP. Postergado a un sprint de balance post-multi-bioma.
 - **Sistema de objetos del mundo:** agregar un edificio todavía requiere tocar BootScene, map-editor.html y SPRITE_PATHS a mano (a diferencia del sistema de sprites del catálogo, que es una edición de JSON).
 - **zoneId de tiles de orilla (deuda 12.2-C2):** los tiles `orilla`/`orilla-2` se resuelven con override de runtime en `OverworldScene`; la solución correcta es guardar `zoneId` como campo del tile en `map_pampa.json`. Revisar al integrar Tiled o al sumar bioma con orilla.

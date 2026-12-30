@@ -6,7 +6,7 @@ El proyecto prioriza **autenticidad cultural argentina por sobre la imitación l
 
 ## Estado
 
-La **Pampa** (primer bioma) está funcional y visualmente completa, desplegada en itch.io para testing privado. La arquitectura es multi-bioma: la Pampa es la base estructural sobre la que se construyen los cinco biomas restantes (Delta del Paraná, Chaco, Yungas, Cuyo, Patagonia).
+La **Pampa** (primer bioma) está funcional y visualmente completa, publicada en itch.io. La arquitectura es multi-bioma: la Pampa es la base estructural sobre la que se construyen los cinco biomas restantes (Delta del Paraná, Chaco, Yungas, Cuyo, Patagonia).
 
 ## Stack
 

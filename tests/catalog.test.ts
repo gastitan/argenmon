@@ -6,11 +6,15 @@ import {
   especiesPorBioma,
   biomasDesbloqueados,
   calcularScrollOffset,
+  formaSello,
+  contarCapturasPorBioma,
+  MAPA_ESPECIES_POR_BIOMA,
 } from '@/data/loaders/catalogHelpers';
 import { ESPECIES } from '@/data/loaders/loadCreatures';
 import { EspeciesArraySchema } from '@/data/schemas/creature.schema';
 import creaturesJson from '@/data/json/creatures.json';
 import { BIOMES } from '@/data/loaders/loadBiomes';
+import { CATALOG_LAYOUT } from '@/config/layout';
 
 // ── habitatPorEspecie — índice inverso de encounters.json ────────────────────
 
@@ -242,6 +246,71 @@ describe('calcularScrollOffset', () => {
   it('test 8 — cursorIdx < 0: devuelve el offset actual sin cambio', () => {
     expect(calcularScrollOffset(-1, 4, 6, 20)).toBe(4);
     expect(calcularScrollOffset(-1, 0, 6, 12)).toBe(0);
+  });
+});
+
+// ── formaSello — forma compartida índice/ficha ──────────────────────────────
+
+describe('formaSello', () => {
+  it('capturado → relleno', () => {
+    expect(formaSello('capturado')).toBe('relleno');
+  });
+
+  it('visto → hueco', () => {
+    expect(formaSello('visto')).toBe('hueco');
+  });
+});
+
+// ── Guardrail de layout — el nombre no pisa la columna de tipo ──────────────
+
+describe('largo de nombre en el índice del catálogo', () => {
+  const { NOMBRE_X, TIPO_X, LIST_CHAR_W, NOMBRE_TIPO_GAP } = CATALOG_LAYOUT;
+
+  // El tipo está alineado a la derecha en TIPO_X, así que su borde izquierdo
+  // depende del largo del texto de tipo de cada especie.
+  function maxCaracteresNombre(textoTipo: string): number {
+    const tipoIzquierda = TIPO_X - textoTipo.length * LIST_CHAR_W;
+    return Math.floor((tipoIzquierda - NOMBRE_TIPO_GAP - NOMBRE_X) / LIST_CHAR_W);
+  }
+
+  for (const especie of Object.values(ESPECIES)) {
+    const textoTipo = especie.tipos.join('/');
+    it(`${especie.nombre} (${textoTipo}) entra en la fila`, () => {
+      expect(especie.nombre.length).toBeLessThanOrEqual(maxCaracteresNombre(textoTipo));
+    });
+  }
+});
+
+// ── contarCapturasPorBioma — contador de progreso por bioma ─────────────────
+
+describe('contarCapturasPorBioma', () => {
+  const especiesPampa = MAPA_ESPECIES_POR_BIOMA.get('pampa') ?? [];
+
+  it('bioma vacío (sin capturas): capturados 0, total = cantidad de especies del bioma', () => {
+    const result = contarCapturasPorBioma({}, 'pampa');
+    expect(result).toEqual({ capturados: 0, total: especiesPampa.length });
+  });
+
+  it('bioma completo: todas las especies capturadas', () => {
+    const catalogoCompleto = Object.fromEntries(
+      especiesPampa.map((especieId) => [especieId, 'capturado' as const]),
+    );
+    const result = contarCapturasPorBioma(catalogoCompleto, 'pampa');
+    expect(result).toEqual({ capturados: especiesPampa.length, total: especiesPampa.length });
+  });
+
+  it('bioma parcial: cuenta solo "capturado", no "visto"', () => {
+    const catalogoParcial = {
+      [especiesPampa[0]]: 'capturado' as const,
+      [especiesPampa[1]]: 'visto' as const,
+    };
+    const result = contarCapturasPorBioma(catalogoParcial, 'pampa');
+    expect(result).toEqual({ capturados: 1, total: especiesPampa.length });
+  });
+
+  it('bioma inexistente: devuelve { capturados: 0, total: 0 }', () => {
+    const result = contarCapturasPorBioma({}, 'bioma_inexistente');
+    expect(result).toEqual({ capturados: 0, total: 0 });
   });
 });
 

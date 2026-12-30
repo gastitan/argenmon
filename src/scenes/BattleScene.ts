@@ -11,7 +11,7 @@ import type { CriaturaGuardada } from '@/state/GameState';
 import { BattleSystem } from '@/systems/BattleSystem';
 import type { AccionJugador, EventoBatalla } from '@/systems/BattleSystem';
 import { nuevosMovimientosAlSubir } from '@/systems/Movepool';
-import { hayAlgunaViva, primeraVivaIdx } from '@/state/equipoUtils';
+import { hayAlgunaViva, primeraVivaIdx, restaurarCriatura } from '@/state/equipoUtils';
 import { DialogBox } from '@/ui/DialogBox';
 import { BattleMenu, type OpcionBattle } from '@/ui/BattleMenu';
 import { MoveMenu } from '@/ui/MoveMenu';
@@ -21,11 +21,24 @@ import { OlvidarMenu } from '@/ui/OlvidarMenu';
 import { HpBar } from '@/ui/HpBar';
 import type { BattleConfig } from '@/data/trainers';
 import { encontrarEntrenador } from '@/data/trainers';
+import { AudioManager } from '@/audio/AudioManager';
 
 const FADE_IN_MS = 250;
 const FADE_OUT_MS = 225;
 const DEPTH_DERROTA = 400;
 const DEPTH_FADE_OUT = 500;
+
+const LUNGE_PX = 8;
+const LUNGE_MS = 120;
+const FLASH_MS = 80;
+const SHAKE_MS = 120;
+const SHAKE_INTENSITY = 0.006;
+const SKIP_COOLDOWN_MS = 150;
+const WIGGLE_PX = 3;
+const WIGGLE_MS = 110;
+const FALLO_PX = 6;
+const FALLO_MS = 70;
+const EXITO_MS = 400;
 
 type FaseUI = 'animando' | 'menu' | 'movimientos' | 'trampa' | 'equipo' | 'olvidar' | 'idle';
 
@@ -52,6 +65,9 @@ export class BattleScene extends Phaser.Scene {
   private olvidarMenu!: OlvidarMenu;
 
   private faseUI: FaseUI = 'idle';
+  private animandoGolpe = false;
+  private flashTimer?: Phaser.Time.TimerEvent;
+  private ultimoSkipMs = 0;
   private keyZ!: Phaser.Input.Keyboard.Key;
   private spriteJugador: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle | null = null;
   private spriteRival: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle | null = null;
@@ -65,17 +81,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Crossfade al tema de batalla en paralelo con el fade visual de entrada.
+    AudioManager.playBattle();
+
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
     this.keyZ = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
 
     const guardados = GameState.datos.equipo;
-    let equipo = guardados.map((g) => {
-      const c = new Criatura(ESPECIES[g.especieId], g.nivel, g.movimientosActuales);
-      c.hpActual = g.hpActual;
-      c.movimientosAprendidos = [...g.movimientosAprendidos];
-      g.ppActuales.forEach((pp, i) => { if (c.movimientos[i]) c.movimientos[i].ppActual = pp; });
-      return c;
-    });
+    let equipo = guardados.map(restaurarCriatura);
     if (equipo.length === 0) equipo = [new Criatura(ESPECIES.hornero, 5)];
     this.equipoJugador = equipo;
 
@@ -124,8 +137,17 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (this.faseUI === 'animando' && this.dialogo && Phaser.Input.Keyboard.JustDown(this.keyZ)) {
-      this.dialogo.skip();
+    if (
+      this.faseUI === 'animando' &&
+      !this.animandoGolpe &&
+      this.dialogo &&
+      Phaser.Input.Keyboard.JustDown(this.keyZ)
+    ) {
+      const ahora = this.time.now;
+      if (ahora - this.ultimoSkipMs >= SKIP_COOLDOWN_MS) {
+        this.ultimoSkipMs = ahora;
+        this.dialogo.skip();
+      }
     }
     if (!this.menu) return;
     this.menu.update();
@@ -205,7 +227,10 @@ export class BattleScene extends Phaser.Scene {
 
   private actualizarSpriteJugador(criatura: Criatura): void {
     const { ALLY } = BATTLE_LAYOUT;
-    if (this.spriteJugador) this.spriteJugador.destroy();
+    if (this.spriteJugador) {
+      this.tweens.killTweensOf(this.spriteJugador);
+      this.spriteJugador.destroy();
+    }
     const key = criatura.especie.spriteKey;
     if (this.textures.exists(key)) {
       this.spriteJugador = this.add.image(ALLY.SPRITE_POS.x, ALLY.SPRITE_POS.y, key)
@@ -220,7 +245,10 @@ export class BattleScene extends Phaser.Scene {
 
   private actualizarSpriteRival(criatura: Criatura): void {
     const { RIVAL } = BATTLE_LAYOUT;
-    if (this.spriteRival) this.spriteRival.destroy();
+    if (this.spriteRival) {
+      this.tweens.killTweensOf(this.spriteRival);
+      this.spriteRival.destroy();
+    }
     const key = criatura.especie.spriteKey;
     if (this.textures.exists(key)) {
       this.spriteRival = this.add.image(RIVAL.SPRITE_POS.x, RIVAL.SPRITE_POS.y, key)
@@ -248,9 +276,6 @@ export class BattleScene extends Phaser.Scene {
       case 'mensaje':
       case 'evasion_sube':
       case 'envenenado':
-      case 'captura_sacudida':
-      case 'captura_exito':
-      case 'captura_fallo':
         this.faseUI = 'animando';
         if (ev.mensaje) {
           this.dialogo.mostrar(ev.mensaje, continuar);
@@ -259,7 +284,48 @@ export class BattleScene extends Phaser.Scene {
         }
         break;
 
-      case 'danio_rival':
+      case 'captura_sacudida': {
+        this.faseUI = 'animando';
+        this.animarSacudida(continuar);
+        break;
+      }
+
+      case 'captura_exito': {
+        this.faseUI = 'animando';
+        this.animarCapturaExito(() => {
+          if (ev.mensaje) this.dialogo.mostrar(ev.mensaje, continuar);
+          else continuar();
+        });
+        break;
+      }
+
+      case 'captura_fallo': {
+        this.faseUI = 'animando';
+        this.animarCapturaFallo(() => {
+          if (ev.mensaje) this.dialogo.mostrar(ev.mensaje, continuar);
+          else continuar();
+        });
+        break;
+      }
+
+      case 'danio_rival': {
+        const nuevoHp = ev.nuevoHp ?? 0;
+        const hpMax = this.hpMaxRivalDisplay;
+        const procesarMensaje = () => {
+          this.hpTextRival.setText(`${nuevoHp}/${hpMax}`);
+          if (ev.mensaje) {
+            this.faseUI = 'animando';
+            this.dialogo.mostrar(ev.mensaje, continuar);
+          } else {
+            continuar();
+          }
+        };
+        this.animarGolpe('jugador', () => {
+          this.hpBarRival.actualizar(this, nuevoHp, 500, procesarMensaje);
+        });
+        break;
+      }
+
       case 'danio_veneno_rival': {
         const nuevoHp = ev.nuevoHp ?? 0;
         const hpMax = this.hpMaxRivalDisplay;
@@ -276,7 +342,24 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
 
-      case 'danio_jugador':
+      case 'danio_jugador': {
+        const nuevoHp = ev.nuevoHp ?? 0;
+        const hpMax = this.hpMaxJugadorDisplay;
+        const procesarMensaje = () => {
+          this.hpTextAliado.setText(`${nuevoHp}/${hpMax}`);
+          if (ev.mensaje) {
+            this.faseUI = 'animando';
+            this.dialogo.mostrar(ev.mensaje, continuar);
+          } else {
+            continuar();
+          }
+        };
+        this.animarGolpe('rival', () => {
+          this.hpBarAliado.actualizar(this, nuevoHp, 500, procesarMensaje);
+        });
+        break;
+      }
+
       case 'danio_veneno_jugador': {
         const nuevoHp = ev.nuevoHp ?? 0;
         const hpMax = this.hpMaxJugadorDisplay;
@@ -345,6 +428,41 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private animarGolpe(atacante: 'jugador' | 'rival', onImpacto: () => void): void {
+    const spriteAtacante = atacante === 'jugador' ? this.spriteJugador : this.spriteRival;
+    const spriteDefensor = atacante === 'jugador' ? this.spriteRival : this.spriteJugador;
+    const dir = atacante === 'jugador' ? 1 : -1;
+
+    if (!spriteAtacante) { onImpacto(); return; }
+
+    this.animandoGolpe = true;
+    const xBase = spriteAtacante.x;
+    this.tweens.add({
+      targets: spriteAtacante,
+      x: xBase + dir * LUNGE_PX,
+      duration: LUNGE_MS,
+      ease: 'Quad.easeOut',
+      yoyo: true,
+      onYoyo: () => {
+        this.flashSprite(spriteDefensor);
+        this.cameras.main.shake(SHAKE_MS, SHAKE_INTENSITY);
+        this.animandoGolpe = false;
+        onImpacto();
+      },
+    });
+  }
+
+  private flashSprite(
+    sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle | null,
+  ): void {
+    if (!sprite || !(sprite instanceof Phaser.GameObjects.Image)) return;
+    this.flashTimer?.remove();
+    sprite.setTintFill(0xffffff);
+    this.flashTimer = this.time.delayedCall(FLASH_MS, () => {
+      if (sprite.active) sprite.clearTint();
+    });
+  }
+
   private animarDesmayo(
     sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle | null,
     onFin: () => void,
@@ -357,6 +475,68 @@ export class BattleScene extends Phaser.Scene {
       duration: 600,
       ease: 'Linear',
       onComplete: onFin,
+    });
+  }
+
+  private animarSacudida(onFin: () => void): void {
+    const sprite = this.spriteRival;
+    if (!sprite) { onFin(); return; }
+
+    const { RIVAL } = BATTLE_LAYOUT;
+    const puntos = this.add.text(
+      RIVAL.SPRITE_POS.x + RIVAL.SPRITE_SIZE / 2,
+      RIVAL.SPRITE_POS.y - 6,
+      '…',
+      { fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo },
+    ).setOrigin(0.5, 1).setDepth(160).setScrollFactor(0);
+
+    const xBase = sprite.x;
+    this.tweens.add({
+      targets: sprite,
+      x: xBase + WIGGLE_PX,
+      duration: WIGGLE_MS,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: 1,
+      onComplete: () => {
+        sprite.x = xBase;
+        puntos.destroy();
+        onFin();
+      },
+    });
+  }
+
+  private animarCapturaExito(onFin: () => void): void {
+    const sprite = this.spriteRival;
+    if (!sprite) { onFin(); return; }
+    this.tweens.add({
+      targets: sprite,
+      alpha: 0,
+      scaleX: 0.7,
+      scaleY: 0.7,
+      duration: EXITO_MS,
+      ease: 'Quad.easeIn',
+      onComplete: onFin,
+    });
+  }
+
+  private animarCapturaFallo(onFin: () => void): void {
+    const sprite = this.spriteRival;
+    if (!sprite) { onFin(); return; }
+    const xBase = sprite.x;
+    this.tweens.add({
+      targets: sprite,
+      x: xBase + FALLO_PX,
+      duration: FALLO_MS,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: 2,
+      onComplete: () => {
+        sprite.x = xBase;
+        sprite.setAlpha(1);
+        sprite.setScale(1);
+        onFin();
+      },
     });
   }
 
@@ -398,8 +578,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private mostrarMovimientos(): void {
-    this.faseUI = 'movimientos';
     const jugador = this.sistema.estado.jugador;
+    if (jugador.sinPP) {
+      this.mostrarMensajesSecuenciales(
+        [`¡A ${jugador.especie.nombre} no le quedan PP!`],
+        () => this.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 }),
+      );
+      return;
+    }
+    this.faseUI = 'movimientos';
     this.moveMenu.mostrar(
       jugador.movimientos,
       (idx) => this.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idx }),
