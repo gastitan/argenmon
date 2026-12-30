@@ -123,6 +123,9 @@ export class OverworldScene extends Phaser.Scene {
       if (!this.dialogoActivo) this.intentarInteraccionEnfrente();
     });
 
+    // Phaser no limpia los eventos propios de la escena al reiniciarla: sin esto, cada vuelta
+    // al mapa suma otra suscripción y otra tirada de encuentro por paso.
+    this.events.off('player-step');
     this.events.on('player-step', (tx: number, ty: number) => {
       this.alPisar(tx, ty);
     });
