@@ -52,8 +52,8 @@ describe('marcarVisto — criaturas de entrenador', () => {
     GameState.marcarVisto(sistema.estado.rival.especie.id as EspecieId);
 
     let cambioRivalOcurrido = false;
-    while (sistema.estado.fase !== 'fin') {
-      const eventos = sistema.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+    for (let i = 0; i < 40 && sistema.estado.fase !== 'fin'; i++) {
+      const eventos = sistema.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 1 });
       for (const ev of eventos) {
         if (ev.tipo === 'cambio_rival') {
           cambioRivalOcurrido = true;

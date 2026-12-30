@@ -134,14 +134,8 @@ describe('Movimientos nuevos', () => {
     });
   }
 
-  it('aullido tiene efecto modificador_stat en atk del atacante', () => {
-    const m = MOVIMIENTOS['aullido'];
-    expect(m.efecto?.tipo).toBe('modificador_stat');
-    if (m.efecto?.tipo === 'modificador_stat') {
-      expect(m.efecto.objetivo).toBe('atacante');
-      expect(m.efecto.stat).toBe('atk');
-      expect(m.efecto.etapas).toBeGreaterThan(0);
-    }
+  it('aullido espanta al rival', () => {
+    expect(MOVIMIENTOS['aullido'].efecto).toEqual({ tipo: 'espantar', objetivo: 'defensor' });
   });
 
   it('bramido tiene efecto modificador_stat en atk del defensor', () => {

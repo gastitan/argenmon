@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { movimientosAlNivel, nuevosMovimientosAlSubir } from '@/systems/Movepool';
 
 describe('movimientosAlNivel', () => {
-  it('Hornero Lv5: solo los 2 movimientos de Lv1', () => {
+  it('Hornero Lv5: los 2 movimientos de Lv1 y el propio', () => {
     const result = movimientosAlNivel('hornero', 5);
-    expect(result).toEqual(['picotazo', 'embestida']);
+    expect(result).toEqual(['picotazo', 'embestida', 'nido_barro']);
   });
 
-  it('Hornero Lv6: aprende ala_acero (3 movimientos)', () => {
+  it('Hornero Lv6: aprende ala_acero (4 movimientos)', () => {
     const result = movimientosAlNivel('hornero', 6);
-    expect(result).toEqual(['picotazo', 'embestida', 'ala_acero']);
+    expect(result).toEqual(['picotazo', 'embestida', 'nido_barro', 'ala_acero']);
   });
 
   it('Hornero Lv14: exactamente 4 movimientos (slot lleno, los más recientes)', () => {
@@ -18,10 +18,9 @@ describe('movimientosAlNivel', () => {
     expect(result).toContain('ala_acero');
     expect(result).toContain('ala_viento');
     expect(result).toContain('vuelo_rasante');
-    // embestida(lv1) queda fuera al desbordarse, picotazo(lv1) también
-    // Con 5 elegibles (lv1,lv1,lv6,lv10,lv14), se quedan los últimos 4:
-    // embestida,ala_acero,ala_viento,vuelo_rasante
-    expect(result).toContain('embestida');
+    // nido_barro es propio y entra siempre; los otros 3 lugares son para los más recientes
+    expect(result).toContain('nido_barro');
+    expect(result).not.toContain('embestida');
     expect(result).not.toContain('picotazo');
   });
 
@@ -30,20 +29,22 @@ describe('movimientosAlNivel', () => {
     expect(result).toHaveLength(4);
   });
 
-  it('Ñandú Lv15: Picotazo(lv1) queda fuera, Patada Veloz(lv1) se conserva', () => {
+  it('Ñandú Lv15: los dos de Lv1 quedan fuera, Patada de Padre se conserva', () => {
     const result = movimientosAlNivel('nandu', 15);
     expect(result).toHaveLength(4);
-    expect(result).toContain('patada_veloz');
+    expect(result).toContain('patada_padre');
+    expect(result).not.toContain('patada_veloz');
     expect(result).not.toContain('picotazo');
     expect(result).toContain('carrera');
     expect(result).toContain('ala_viento');
     expect(result).toContain('patada_potente');
   });
 
-  it('Peludo Lv15: Embestida(lv1) queda fuera, Zarpazo(lv1) se conserva', () => {
+  it('Peludo Lv15: los dos de Lv1 quedan fuera, Acorazarse se conserva', () => {
     const result = movimientosAlNivel('peludo', 15);
     expect(result).toHaveLength(4);
-    expect(result).toContain('zarpazo');
+    expect(result).toContain('acorazarse');
+    expect(result).not.toContain('zarpazo');
     expect(result).not.toContain('embestida');
     expect(result).toContain('aranazo');
     expect(result).toContain('cuevada');
@@ -52,7 +53,7 @@ describe('movimientosAlNivel', () => {
 
   it('Yarará Lv14: 4 movimientos esperados para el Capataz', () => {
     const result = movimientosAlNivel('yarara', 14);
-    expect(result).toEqual(['mordida', 'constriccion', 'enroscada', 'colmillo_venenoso']);
+    expect(result).toEqual(['constriccion', 'emboscada', 'colmillo_venenoso', 'enroscada']);
   });
 
   it('Mara Lv3: solo 2 movimientos de Lv1', () => {
@@ -102,9 +103,10 @@ describe('nuevosMovimientosAlSubir', () => {
     expect(nuevosMovimientosAlSubir('mara', 1, 7)).toEqual(['patada_doble']);
   });
 
-  it('Yarará 10→15: aprende colmillo_venenoso y golpe_cola', () => {
-    expect(nuevosMovimientosAlSubir('yarara', 10, 15)).toEqual([
+  it('Yarará 4→15: aprende colmillo_venenoso, enroscada y golpe_cola', () => {
+    expect(nuevosMovimientosAlSubir('yarara', 4, 15)).toEqual([
       'colmillo_venenoso',
+      'enroscada',
       'golpe_cola',
     ]);
   });

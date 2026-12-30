@@ -6,6 +6,7 @@ import type { Tipo } from '@/data/schemas/type.schema';
 export interface MovepoolEntrada {
   readonly nivel: number;
   readonly movimientoId: string;
+  readonly propio?: boolean;
 }
 
 export interface EspecieBase {
