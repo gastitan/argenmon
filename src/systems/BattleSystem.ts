@@ -5,8 +5,9 @@ import type { StatCombate } from '@/data/schemas/move.schema';
 import { MOVIMIENTOS } from '@/data/moves';
 import type { Trampa } from '@/data/items';
 import { damageFormula } from '@/utils/formulas';
-import { efectividadCombinada } from '@/data/types';
 import { intentarCaptura } from './CaptureSystem';
+import { elegirMovimientoEntrenador } from './IAEntrenador';
+import { MULT_EVASION, poderEfectivo } from './reglasCombate';
 import type { RNG } from '@/utils/rng';
 import { crearRNG } from '@/utils/rng';
 
@@ -91,8 +92,6 @@ export interface OpcionesBattle {
 // Ataque de emergencia cuando una criatura agotó los PP de todos sus movimientos.
 const MOV_SIN_PP = 'esfuerzo_final';
 
-const MULT_EVASION = [1.0, 0.75, 0.60] as const;
-
 const NOMBRE_STAT: Record<StatCombate, string> = {
   atk: 'Ataque',
   def: 'Defensa',
@@ -100,17 +99,6 @@ const NOMBRE_STAT: Record<StatCombate, string> = {
   defEsp: 'Defensa Especial',
   vel: 'Velocidad',
 };
-
-/** Poder del movimiento contando su condición, si la cumple. */
-export function poderEfectivo(movimiento: Movimiento, atacante: Criatura, defensor: Criatura): number {
-  const extra = movimiento.potenciaCondicional;
-  if (!extra) return movimiento.poder;
-  const cumple =
-    extra.condicion === 'vida_baja' ? atacante.hpActual < atacante.hpMax / 2 :
-    extra.condicion === 'primer_turno' ? atacante.turnosActivo === 0 :
-    defensor.debilitado;
-  return cumple ? movimiento.poder * extra.multiplicador : movimiento.poder;
-}
 
 // ── BattleSystem ─────────────────────────────────────────────────────────────
 
@@ -396,24 +384,12 @@ export class BattleSystem {
     const movs = this._estado.rival.movimientos.filter((m) => m.ppActual > 0);
     if (movs.length === 0) return MOVIMIENTOS[MOV_SIN_PP];
 
-    // AI de entrenador: elige el movimiento de mayor daño esperado
     if (!this.esWild) {
-      const movsDanio = movs.filter((m) => m.movimiento.categoria !== 'estado');
-      if (movsDanio.length > 0) {
-        const mejor = movsDanio.reduce((best, m) => {
-          const efect = efectividadCombinada(m.movimiento.tipo, this._estado.jugador.tipos);
-          const stab = this._estado.rival.tipos.includes(m.movimiento.tipo) ? 1.5 : 1;
-          const score = m.movimiento.poder * efect * stab;
-          const bestEfect = efectividadCombinada(best.movimiento.tipo, this._estado.jugador.tipos);
-          const bestStab = this._estado.rival.tipos.includes(best.movimiento.tipo) ? 1.5 : 1;
-          const bestScore = best.movimiento.poder * bestEfect * bestStab;
-          return score > bestScore ? m : best;
-        });
-        return mejor.movimiento;
-      }
+      const elegido = elegirMovimientoEntrenador(this._estado.rival, this._estado.jugador, this.rng);
+      if (elegido) return elegido;
     }
 
-    // Wild o solo movimientos de estado: random
+    // Las salvajes no piensan: eligen al azar.
     const idx = this.rng.rangoEntero(0, movs.length - 1);
     return movs[idx].movimiento;
   }
@@ -451,7 +427,7 @@ export class BattleSystem {
     }
 
     if (!movimiento.infalible) {
-      const evasionMult = MULT_EVASION[Math.min(defensor.etapaEvasion, 2) as 0 | 1 | 2];
+      const evasionMult = MULT_EVASION[Math.min(defensor.etapaEvasion, 2)];
       if (!this.rng.chance((movimiento.precision / 100) * evasionMult)) {
         this.emitir({ tipo: 'mensaje', mensaje: `${nombre} usó ${movimiento.nombre}... ¡Pero falló!` });
         return;

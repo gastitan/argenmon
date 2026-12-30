@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { BattleSystem, poderEfectivo } from '@/systems/BattleSystem';
+import { BattleSystem } from '@/systems/BattleSystem';
+import { poderEfectivo } from '@/systems/reglasCombate';
 import type { EventoBatalla } from '@/systems/BattleSystem';
 import { Criatura, ETAPA_MAX } from '@/entities/Criatura';
 import { ESPECIES } from '@/data/creatures';

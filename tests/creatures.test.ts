@@ -50,7 +50,7 @@ describe('Criaturas nuevas — Coipo', () => {
   it('coipo es de tipo Agua con stats de tanque', () => {
     const c = ESPECIES['coipo'];
     expect(c.tipos).toContain('Agua');
-    expect(c.hpBase).toBe(75);
+    expect(c.hpBase).toBe(64);
     expect(c.defBase).toBe(70);
     expect(c.velBase).toBe(35);
     expect(c.tasaCaptura).toBeGreaterThan(0);
@@ -171,12 +171,12 @@ describe('Movimientos de Agua', () => {
     expect(m.efecto).toBeFalsy();
   });
 
-  it('coletazo existe con tipo Agua, categoría físico, poder 70, PP 15', () => {
+  it('coletazo existe con tipo Agua, categoría físico, poder 60, PP 15', () => {
     const m = MOVIMIENTOS['coletazo'];
     expect(m).toBeDefined();
     expect(m.tipo).toBe('Agua');
     expect(m.categoria).toBe('fisico');
-    expect(m.poder).toBe(70);
+    expect(m.poder).toBe(60);
     expect(m.pp).toBe(15);
     expect(m.precision).toBe(95);
     expect(m.efecto).toBeFalsy();

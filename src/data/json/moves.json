@@ -377,7 +377,7 @@
     "nombre": "Coletazo",
     "tipo": "Agua",
     "categoria": "fisico",
-    "poder": 70,
+    "poder": 60,
     "precision": 95,
     "pp": 15,
     "prioridad": 0,

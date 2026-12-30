@@ -5,8 +5,8 @@
     "tipos": [
       "Aire"
     ],
-    "hpBase": 55,
-    "atkBase": 55,
+    "hpBase": 60,
+    "atkBase": 60,
     "defBase": 55,
     "atkEspBase": 55,
     "defEspBase": 55,
@@ -90,8 +90,8 @@
     "tipos": [
       "Normal"
     ],
-    "hpBase": 45,
-    "atkBase": 60,
+    "hpBase": 53,
+    "atkBase": 68,
     "defBase": 40,
     "atkEspBase": 35,
     "defEspBase": 40,
@@ -134,8 +134,8 @@
     "tipos": [
       "Tierra"
     ],
-    "hpBase": 60,
-    "atkBase": 45,
+    "hpBase": 66,
+    "atkBase": 51,
     "defBase": 85,
     "atkEspBase": 40,
     "defEspBase": 70,
@@ -183,8 +183,8 @@
       "Tierra",
       "Aire"
     ],
-    "hpBase": 55,
-    "atkBase": 80,
+    "hpBase": 40,
+    "atkBase": 64,
     "defBase": 45,
     "atkEspBase": 35,
     "defEspBase": 45,
@@ -235,8 +235,8 @@
     "tipos": [
       "Tierra"
     ],
-    "hpBase": 75,
-    "atkBase": 55,
+    "hpBase": 85,
+    "atkBase": 65,
     "defBase": 90,
     "atkEspBase": 30,
     "defEspBase": 80,
@@ -283,8 +283,8 @@
     "tipos": [
       "Normal"
     ],
-    "hpBase": 50,
-    "atkBase": 70,
+    "hpBase": 57,
+    "atkBase": 75,
     "defBase": 45,
     "atkEspBase": 30,
     "defEspBase": 45,
@@ -324,8 +324,8 @@
     "tipos": [
       "Tierra"
     ],
-    "hpBase": 80,
-    "atkBase": 75,
+    "hpBase": 75,
+    "atkBase": 70,
     "defBase": 60,
     "atkEspBase": 25,
     "defEspBase": 50,
@@ -368,10 +368,10 @@
     "tipos": [
       "Veneno"
     ],
-    "hpBase": 40,
+    "hpBase": 47,
     "atkBase": 50,
     "defBase": 35,
-    "atkEspBase": 85,
+    "atkEspBase": 92,
     "defEspBase": 50,
     "velBase": 60,
     "tasaCaptura": 0.3,
@@ -417,8 +417,8 @@
     "tipos": [
       "Agua"
     ],
-    "hpBase": 75,
-    "atkBase": 55,
+    "hpBase": 64,
+    "atkBase": 44,
     "defBase": 70,
     "atkEspBase": 50,
     "defEspBase": 60,
@@ -453,8 +453,8 @@
     "tipos": [
       "Normal"
     ],
-    "hpBase": 55,
-    "atkBase": 60,
+    "hpBase": 50,
+    "atkBase": 55,
     "defBase": 45,
     "atkEspBase": 55,
     "defEspBase": 50,
@@ -498,8 +498,8 @@
     "tipos": [
       "Normal"
     ],
-    "hpBase": 60,
-    "atkBase": 65,
+    "hpBase": 75,
+    "atkBase": 81,
     "defBase": 50,
     "atkEspBase": 45,
     "defEspBase": 55,
