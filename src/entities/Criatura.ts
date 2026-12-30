@@ -3,7 +3,15 @@ import { calcularStat, calcularHP } from '@/data/creatures';
 import type { Movimiento } from '@/data/moves';
 import { MOVIMIENTOS } from '@/data/moves';
 import type { Tipo } from '@/data/types';
+import type { StatCombate } from '@/data/schemas/move.schema';
 import { movimientosAlNivel } from '@/systems/Movepool';
+
+export type EstadoAlterado = 'envenenado' | 'embarrado' | 'espantado';
+
+export const ETAPA_MAX = 2;
+const MULT_VEL_EMBARRADO = 0.5;
+
+const sinEtapas = (): Record<StatCombate, number> => ({ atk: 0, def: 0, atkEsp: 0, defEsp: 0, vel: 0 });
 
 export interface EstadoMovimiento {
   movimiento: Movimiento;
@@ -28,10 +36,17 @@ export class Criatura {
 
   movimientosAprendidos: string[];
 
-  estadoAlterado: 'envenenado' | null = null;
-  modificadorEvasion = 0;
-  modificadorAtk = 0; // etapas de stat (-6 a +6)
-  modificadorDef = 0;
+  estadoAlterado: EstadoAlterado | null = null;
+  turnosEmbarrado = 0;
+  /** El susto funciona una sola vez por criatura y por combate. */
+  yaEspantado = false;
+
+  etapas = sinEtapas();
+  etapaEvasion = 0;
+  /** Fracción de daño que pasa este turno, o null si no está en guardia. */
+  guardia: number | null = null;
+  guardiaTurnoAnterior = false;
+  turnosActivo = 0;
 
   constructor(especie: EspecieBase, nivel: number, movimientoIds?: string[]) {
     this.especie = especie;
@@ -61,6 +76,36 @@ export class Criatura {
 
   get sinPP(): boolean {
     return this.movimientos.every((m) => m.ppActual <= 0);
+  }
+
+  /** Con un estado encima o con alguna stat bajada. */
+  get debilitado(): boolean {
+    return this.estadoAlterado !== null || Object.values(this.etapas).some((e) => e < 0);
+  }
+
+  statEfectivo(stat: StatCombate): number {
+    const etapa = this.etapas[stat];
+    const mult = (2 + Math.max(0, etapa)) / (2 + Math.max(0, -etapa));
+    const barro = stat === 'vel' && this.estadoAlterado === 'embarrado' ? MULT_VEL_EMBARRADO : 1;
+    return Math.max(1, Math.floor(this[stat] * mult * barro));
+  }
+
+  /** Devuelve false si la stat ya estaba en el tope. */
+  modificarEtapa(stat: StatCombate, etapas: number): boolean {
+    const antes = this.etapas[stat];
+    this.etapas[stat] = Math.max(-ETAPA_MAX, Math.min(ETAPA_MAX, antes + etapas));
+    return this.etapas[stat] !== antes;
+  }
+
+  /** Al salir del campo se pierde todo lo del combate, salvo el veneno. */
+  salirDelCampo(): void {
+    if (this.estadoAlterado !== 'envenenado') this.estadoAlterado = null;
+    this.turnosEmbarrado = 0;
+    this.etapas = sinEtapas();
+    this.etapaEvasion = 0;
+    this.guardia = null;
+    this.guardiaTurnoAnterior = false;
+    this.turnosActivo = 0;
   }
 
   recibirDanio(cantidad: number): void {

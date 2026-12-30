@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { PALETA_HEX, SCENE_KEYS, FONT } from '@/config';
 import { BATTLE_LAYOUT, CANVAS } from '@/config/layout';
 import { Criatura } from '@/entities/Criatura';
+import type { EstadoAlterado } from '@/entities/Criatura';
 import { ESPECIES, calcularHP } from '@/data/creatures';
 import type { EspecieId } from '@/data/creatures';
 import { MOVIMIENTOS } from '@/data/moves';
@@ -19,6 +20,7 @@ import { TrampaMenu } from '@/ui/TrampaMenu';
 import { EquipoMenu } from '@/ui/EquipoMenu';
 import { OlvidarMenu } from '@/ui/OlvidarMenu';
 import { HpBar } from '@/ui/HpBar';
+import { EstadoBadge } from '@/ui/EstadoBadge';
 import type { BattleConfig } from '@/data/trainers';
 import { encontrarEntrenador } from '@/data/trainers';
 import { AudioManager } from '@/audio/AudioManager';
@@ -51,6 +53,8 @@ export class BattleScene extends Phaser.Scene {
   private hpBarAliado!: HpBar;
   private hpTextRival!: Phaser.GameObjects.Text;
   private hpTextAliado!: Phaser.GameObjects.Text;
+  private estadoRival!: EstadoBadge;
+  private estadoAliado!: EstadoBadge;
   private nomRival!: Phaser.GameObjects.Text;
   private nomAliado!: Phaser.GameObjects.Text;
 
@@ -193,6 +197,9 @@ export class BattleScene extends Phaser.Scene {
     this.hpTextRival = this.add.text(RIVAL.INFO_POS.x, RIVAL.INFO_POS.y + RIVAL.HP_TEXT_OFFSET_Y, `${rival.hpActual}/${rival.hpMax}`, {
       fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
     }).setScrollFactor(0).setDepth(150);
+    this.estadoRival = new EstadoBadge(
+      this, RIVAL.INFO_POS.x + RIVAL.ESTADO_OFFSET_X, RIVAL.INFO_POS.y + RIVAL.HP_TEXT_OFFSET_Y, rival.estadoAlterado,
+    );
 
     this.nomAliado = this.add.text(ALLY.INFO_POS.x, ALLY.INFO_POS.y, `${jugador.especie.nombre} Lv${jugador.nivel}`, {
       fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
@@ -203,25 +210,29 @@ export class BattleScene extends Phaser.Scene {
     this.hpTextAliado = this.add.text(ALLY.INFO_POS.x, ALLY.INFO_POS.y + ALLY.HP_TEXT_OFFSET_Y, `${jugador.hpActual}/${jugador.hpMax}`, {
       fontFamily: FONT, fontSize: '8px', color: PALETA_HEX.oscurisimo,
     }).setScrollFactor(0).setDepth(150);
+    this.estadoAliado = new EstadoBadge(
+      this, ALLY.INFO_POS.x + ALLY.ESTADO_OFFSET_X, ALLY.INFO_POS.y + ALLY.HP_TEXT_OFFSET_Y, jugador.estadoAlterado,
+    );
   }
 
   // ── Actualizar HUD ──────────────────────────────────────────────────────────
 
-  private actualizarUIJugador(): void {
-    const jugador = this.sistema.estado.jugador;
+  // HP y estado llegan por parámetro: el turno ya está resuelto y los de la criatura son los finales.
+  private actualizarUIJugador(jugador: Criatura, hp: number, estado: EstadoAlterado | null): void {
     this.nomAliado.setText(`${jugador.especie.nombre} Lv${jugador.nivel}`);
     this.hpMaxJugadorDisplay = jugador.hpMax;
-    this.hpBarAliado.reiniciar(jugador.hpMax, jugador.hpActual);
-    this.hpTextAliado.setText(`${jugador.hpActual}/${jugador.hpMax}`);
+    this.hpBarAliado.reiniciar(jugador.hpMax, hp);
+    this.hpTextAliado.setText(`${hp}/${jugador.hpMax}`);
+    this.estadoAliado.actualizar(estado);
     this.actualizarSpriteJugador(jugador);
   }
 
-  private actualizarUIRival(): void {
-    const rival = this.sistema.estado.rival;
+  private actualizarUIRival(rival: Criatura, hp: number, estado: EstadoAlterado | null): void {
     this.nomRival.setText(`${rival.especie.nombre} Lv${rival.nivel}`);
     this.hpMaxRivalDisplay = rival.hpMax;
-    this.hpBarRival.reiniciar(rival.hpMax, rival.hpActual);
-    this.hpTextRival.setText(`${rival.hpActual}/${rival.hpMax}`);
+    this.hpBarRival.reiniciar(rival.hpMax, hp);
+    this.hpTextRival.setText(`${hp}/${rival.hpMax}`);
+    this.estadoRival.actualizar(estado);
     this.actualizarSpriteRival(rival);
   }
 
@@ -275,7 +286,7 @@ export class BattleScene extends Phaser.Scene {
     switch (ev.tipo) {
       case 'mensaje':
       case 'evasion_sube':
-      case 'envenenado':
+      case 'cambio_stat':
         this.faseUI = 'animando';
         if (ev.mensaje) {
           this.dialogo.mostrar(ev.mensaje, continuar);
@@ -394,30 +405,44 @@ export class BattleScene extends Phaser.Scene {
         }
         break;
 
-      case 'cambio_jugador':
+      case 'cambio_estado':
         this.faseUI = 'animando';
-        if (ev.mensaje) {
-          this.dialogo.mostrar(ev.mensaje, () => { this.actualizarUIJugador(); continuar(); });
-        } else {
-          this.actualizarUIJugador();
-          continuar();
-        }
+        (ev.esJugador ? this.estadoAliado : this.estadoRival).actualizar(ev.estado ?? null);
+        this.dialogo.mostrar(ev.mensaje ?? '', continuar);
         break;
 
-      case 'cambio_rival':
+      case 'cura_jugador':
+      case 'cura_rival': {
+        const deJugador = ev.tipo === 'cura_jugador';
+        const hp = ev.nuevoHp ?? 0;
         this.faseUI = 'animando';
-        if (ev.mensaje) {
-          this.dialogo.mostrar(ev.mensaje, () => {
-            GameState.marcarVisto(this.sistema.estado.rival.especie.id as EspecieId);
-            this.actualizarUIRival();
-            continuar();
-          });
-        } else {
-          GameState.marcarVisto(this.sistema.estado.rival.especie.id as EspecieId);
-          this.actualizarUIRival();
-          continuar();
-        }
+        (deJugador ? this.hpBarAliado : this.hpBarRival).actualizar(this, hp, 500, () => {
+          (deJugador ? this.hpTextAliado : this.hpTextRival)
+            .setText(`${hp}/${deJugador ? this.hpMaxJugadorDisplay : this.hpMaxRivalDisplay}`);
+          this.dialogo.mostrar(ev.mensaje ?? '', continuar);
+        });
         break;
+      }
+
+      case 'cambio_jugador':
+      case 'cambio_rival': {
+        const entra = ev.criatura;
+        if (!entra) { continuar(); break; }
+        const mostrarEntrada = () => {
+          const hp = ev.nuevoHp ?? entra.hpActual;
+          if (ev.tipo === 'cambio_jugador') {
+            this.actualizarUIJugador(entra, hp, ev.estado ?? null);
+          } else {
+            GameState.marcarVisto(entra.especie.id as EspecieId);
+            this.actualizarUIRival(entra, hp, ev.estado ?? null);
+          }
+          continuar();
+        };
+        this.faseUI = 'animando';
+        if (ev.mensaje) this.dialogo.mostrar(ev.mensaje, mostrarEntrada);
+        else mostrarEntrada();
+        break;
+      }
 
       case 'batalla_fin':
         continuar();

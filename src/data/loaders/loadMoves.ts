@@ -1,6 +1,6 @@
 import movesJson from '@/data/json/moves.json';
 import { MovimientosArraySchema } from '@/data/schemas/move.schema';
-import type { EfectoMovimiento } from '@/data/schemas/move.schema';
+import type { EfectoMovimiento, PotenciaCondicional } from '@/data/schemas/move.schema';
 import type { Tipo } from '@/data/types';
 
 export interface Movimiento {
@@ -13,6 +13,8 @@ export interface Movimiento {
   readonly pp: number;
   readonly prioridad: number;
   readonly efecto?: EfectoMovimiento;
+  readonly potenciaCondicional?: PotenciaCondicional;
+  readonly infalible?: boolean;
 }
 
 function loadMoves(): Record<string, Movimiento> {
