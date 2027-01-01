@@ -136,6 +136,22 @@ Todas en `src/data/json/creatures.json`, validadas con Zod. Stats balanceados pa
 
 **Stats:** HP, Ataque, Defensa, Ataque Especial, Defensa Especial, Velocidad. Cada criatura aprende movimientos por nivel vía su `movepool`.
 
+**Movimientos propios (`propio: true` en el movepool):** definen a la especie y siempre están en su set inicial, desde el nivel 5 o antes. Al sumar una criatura, darle uno basado en su comportamiento real.
+
+| Criatura | Movimiento propio | Efecto |
+|----------|-------------------|--------|
+| Hornero | Nido de Barro | +1 Defensa y Defensa Especial, acumulable |
+| Liebre | Gambeta | Golpe con prioridad, +1 evasión (máximo 1) |
+| Vizcacha | Vizcachera | Recibe 1/4 del daño ese turno y cura 1/6; no dos turnos seguidos |
+| Ñandú | Patada de Padre | Poder ×2 con menos de media vida |
+| Peludo | Acorazarse | +2 Defensa (no protege de ataques especiales) |
+| Yarará | Emboscada / Colmillo Venenoso | Poder ×2 en su primer turno / envenena |
+| Coipo | Barrial | Daña y embarra |
+| Zorro | Amague / Oportunista | −1 Defensa / ×1,7 si el rival tiene un estado o una stat bajada |
+| Jabalí | Hozar | Daña y embarra |
+| Sabueso | Aullido / Rastreo | Espanta (75%) / nunca falla |
+| Venado | Alerta | +1 Ataque y Velocidad |
+
 ### Fichas de catálogo (voz de Joaquín)
 
 Cada criatura tiene `descripcionCatalogo` y `habitatManual`:
@@ -172,9 +188,10 @@ modificadores:
   - Efectividad del tipo: ×0.5, ×1, ×2 según tabla
   - Crítico: ×1.5 (probabilidad base 1/16)
   - Aleatorio: ×(0.85 a 1.0)
+  - Ritmo: ×0.8 fijo (`FACTOR_RITMO`), para que los combates duren unos 4 turnos
 ```
 
-Vive en `src/systems/BattleSystem.ts`. **Cualquier cambio a la fórmula requiere actualizar los tests.**
+Vive en `src/utils/formulas.ts` (la usa `BattleSystem.ts`). **Cualquier cambio a la fórmula requiere actualizar los tests.**
 
 ---
 
@@ -187,7 +204,7 @@ En lugar de "Pokébola" se usa **"Trampa"** (más coherente con la ambientación
 
 ```
 prob_captura = ((3 × hp_max - 2 × hp_actual) × tasa_base × bonus_trampa) / (3 × hp_max)
-estado alterado (hoy solo existe envenenada): bonus ×1.5
+estado alterado (envenenada, embarrada o espantada): bonus ×1.5
 ```
 
 ---
@@ -224,7 +241,11 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 ## 13. Estado implementado (junio 2026)
 
 **Combate:**
-- BattleSystem completo: daño, STAB, efectividad, críticos, veneno (único estado implementado; daña al cierre de cada turno y persiste entre combates hasta curarse con la bióloga), captura con trampas.
+- BattleSystem completo: daño, STAB, efectividad, críticos, captura con trampas.
+- Tres estados, uno a la vez por criatura, con etiqueta al lado de la vida (`EstadoBadge`): **envenenada** (1/8 por turno, persiste entre combates hasta curarse con la bióloga), **embarrada** (velocidad a la mitad, 3 turnos) y **espantada** (pierde su próxima acción, una vez por combate). "Dormida" descartado.
+- Modificadores en las cinco stats, tope de ±2 etapas. Al cambiar de criatura se borra todo salvo el veneno.
+- Entrenadores: `IAEntrenador.ts` puntúa daño, remate y utilidad del efecto. Las salvajes eligen al azar.
+- Balance: `npm run balance` simula todos los cruces 1 contra 1 con el motor real. Correrlo al tocar stats, movimientos o fórmula; objetivo: cada criatura entre 35% y 65% de victorias y unos 4 turnos.
 - Sin PP en ningún movimiento se usa `esfuerzo_final` (`moves.json`). Un movimiento con 0 PP no se puede elegir.
 - Eventos de batalla tipados, procesados secuencialmente (mensaje → animación HP 500 ms → siguiente).
 - Invariantes de equipo (primera viva al iniciar; desmayadas no seleccionables).
@@ -251,7 +272,7 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 - `BiomeIntroScene` (página de libreta al iniciar partida nueva, data-driven en `biome_intros.json`) muestra la leyenda "Propiedad de Joaquín…": así el jugador se entera del nombre del protagonista sin romper la convención del protagonista silencioso. El header del catálogo ("Catálogo de Joaquín") lo refuerza.
 
 **Otros:**
-- Guardado: localStorage, clave `pampamon_save_v5`. Bumpear la versión en cambios estructurales del estado.
+- Guardado: localStorage, clave `pampamon_save_v5`. Bumpear la versión en cambios estructurales del estado. Al cargar, `ponerAlDia` adapta cada criatura a los datos actuales (HP máximo y movimientos propios) sin bumpear.
 - Debug: `window.argendebug` (solo dev, eliminado del bundle por tree-shaking).
 - Suite Vitest verde.
 

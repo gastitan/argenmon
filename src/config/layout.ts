@@ -14,6 +14,7 @@ export const BATTLE_LAYOUT = {
     INFO_POS: { x: 8, y: 8 },
     HP_BAR_OFFSET_Y: 14,
     HP_TEXT_OFFSET_Y: 26,
+    ESTADO_OFFSET_X: 64,
   },
   ALLY: {
     SPRITE_POS: { x: 16, y: 64 },    // top-left; sprite ocupa (16,64)→(112,160), borde inferior sobre la franja de suelo
@@ -21,6 +22,7 @@ export const BATTLE_LAYOUT = {
     INFO_POS: { x: 176, y: 120 },
     HP_BAR_OFFSET_Y: 14,
     HP_TEXT_OFFSET_Y: 26,
+    ESTADO_OFFSET_X: 64,
   },
 } as const;
 

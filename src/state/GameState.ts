@@ -2,6 +2,7 @@ import type { EspecieId } from '@/data/creatures';
 import { ESPECIES, calcularHP } from '@/data/creatures';
 import { MOVIMIENTOS } from '@/data/moves';
 import type { TrampaId } from '@/data/items';
+import { ponerAlDia } from '@/state/ponerAlDia';
 import { movimientosAlNivel } from '@/systems/Movepool';
 import * as Progress from '@/systems/Progress';
 import type { ProgressoGuardado } from '@/systems/Progress';
@@ -136,6 +137,8 @@ class GameStateManager {
         return false;
       }
       if (!parsed.deposito) parsed.deposito = [];
+      parsed.equipo = parsed.equipo.map(ponerAlDia);
+      parsed.deposito = parsed.deposito.map(ponerAlDia);
       this.state = parsed;
       Progress.inicializarProgreso(parsed.progreso);
       return true;

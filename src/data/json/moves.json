@@ -129,7 +129,11 @@
     "precision": 100,
     "pp": 20,
     "prioridad": 0,
-    "efecto": { "tipo": "evasion", "objetivo": "atacante", "etapas": 1 }
+    "efecto": {
+      "tipo": "evasion",
+      "objetivo": "atacante",
+      "etapas": 1
+    }
   },
   {
     "id": "patada_potente",
@@ -239,7 +243,10 @@
     "precision": 90,
     "pp": 15,
     "prioridad": 0,
-    "efecto": { "tipo": "envenenar", "objetivo": "defensor" }
+    "efecto": {
+      "tipo": "envenenar",
+      "objetivo": "defensor"
+    }
   },
   {
     "id": "constriccion",
@@ -254,7 +261,7 @@
   },
   {
     "id": "ataque_acido",
-    "nombre": "Ataque Ácido",
+    "nombre": "Ataque Corrosivo",
     "tipo": "Veneno",
     "categoria": "especial",
     "poder": 80,
@@ -269,10 +276,13 @@
     "tipo": "Normal",
     "categoria": "estado",
     "poder": 0,
-    "precision": 100,
+    "precision": 75,
     "pp": 20,
     "prioridad": 0,
-    "efecto": { "tipo": "modificador_stat", "objetivo": "atacante", "stat": "atk", "etapas": 1 }
+    "efecto": {
+      "tipo": "espantar",
+      "objetivo": "defensor"
+    }
   },
   {
     "id": "rastreo",
@@ -283,7 +293,8 @@
     "precision": 100,
     "pp": 20,
     "prioridad": 1,
-    "efecto": null
+    "efecto": null,
+    "infalible": true
   },
   {
     "id": "colmillo_brutal",
@@ -305,7 +316,12 @@
     "precision": 100,
     "pp": 20,
     "prioridad": 0,
-    "efecto": { "tipo": "modificador_stat", "objetivo": "defensor", "stat": "atk", "etapas": -1 }
+    "efecto": {
+      "tipo": "modificador_stat",
+      "objetivo": "defensor",
+      "stat": "atk",
+      "etapas": -1
+    }
   },
   {
     "id": "colmillo_jabali",
@@ -327,7 +343,12 @@
     "precision": 90,
     "pp": 15,
     "prioridad": 0,
-    "efecto": { "tipo": "modificador_stat", "objetivo": "atacante", "stat": "def", "etapas": -1 }
+    "efecto": {
+      "tipo": "modificador_stat",
+      "objetivo": "atacante",
+      "stat": "def",
+      "etapas": -1
+    }
   },
   {
     "id": "estampida",
@@ -356,7 +377,7 @@
     "nombre": "Coletazo",
     "tipo": "Agua",
     "categoria": "fisico",
-    "poder": 70,
+    "poder": 60,
     "precision": 95,
     "pp": 15,
     "prioridad": 0,
@@ -416,5 +437,182 @@
     "pp": 1,
     "prioridad": 0,
     "efecto": null
+  },
+  {
+    "id": "nido_barro",
+    "nombre": "Nido de Barro",
+    "tipo": "Tierra",
+    "categoria": "estado",
+    "poder": 0,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "modificador_multiple",
+      "objetivo": "atacante",
+      "stats": [
+        "def",
+        "defEsp"
+      ],
+      "etapas": 1
+    }
+  },
+  {
+    "id": "gambeta",
+    "nombre": "Gambeta",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 35,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 1,
+    "efecto": {
+      "tipo": "evasion",
+      "objetivo": "atacante",
+      "etapas": 1,
+      "maximo": 1
+    }
+  },
+  {
+    "id": "vizcachera",
+    "nombre": "Vizcachera",
+    "tipo": "Tierra",
+    "categoria": "estado",
+    "poder": 0,
+    "precision": 100,
+    "pp": 10,
+    "prioridad": 3,
+    "efecto": {
+      "tipo": "guardia",
+      "objetivo": "atacante",
+      "fraccionDanio": 0.25,
+      "fraccionCura": 0.1667
+    }
+  },
+  {
+    "id": "patada_padre",
+    "nombre": "Patada de Padre",
+    "tipo": "Tierra",
+    "categoria": "fisico",
+    "poder": 45,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": null,
+    "potenciaCondicional": {
+      "condicion": "vida_baja",
+      "multiplicador": 2
+    }
+  },
+  {
+    "id": "acorazarse",
+    "nombre": "Acorazarse",
+    "tipo": "Tierra",
+    "categoria": "estado",
+    "poder": 0,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "modificador_stat",
+      "objetivo": "atacante",
+      "stat": "def",
+      "etapas": 2
+    }
+  },
+  {
+    "id": "emboscada",
+    "nombre": "Emboscada",
+    "tipo": "Veneno",
+    "categoria": "especial",
+    "poder": 45,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": null,
+    "potenciaCondicional": {
+      "condicion": "primer_turno",
+      "multiplicador": 2
+    }
+  },
+  {
+    "id": "barrial",
+    "nombre": "Barrial",
+    "tipo": "Agua",
+    "categoria": "fisico",
+    "poder": 35,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "embarrar",
+      "objetivo": "defensor",
+      "turnos": 3
+    }
+  },
+  {
+    "id": "hozar",
+    "nombre": "Hozar",
+    "tipo": "Tierra",
+    "categoria": "fisico",
+    "poder": 40,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "embarrar",
+      "objetivo": "defensor",
+      "turnos": 3
+    }
+  },
+  {
+    "id": "amague",
+    "nombre": "Amague",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 25,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "modificador_stat",
+      "objetivo": "defensor",
+      "stat": "def",
+      "etapas": -1
+    }
+  },
+  {
+    "id": "oportunista",
+    "nombre": "Oportunista",
+    "tipo": "Normal",
+    "categoria": "fisico",
+    "poder": 45,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": null,
+    "potenciaCondicional": {
+      "condicion": "rival_debilitado",
+      "multiplicador": 1.7
+    }
+  },
+  {
+    "id": "alerta",
+    "nombre": "Alerta",
+    "tipo": "Normal",
+    "categoria": "estado",
+    "poder": 0,
+    "precision": 100,
+    "pp": 20,
+    "prioridad": 0,
+    "efecto": {
+      "tipo": "modificador_multiple",
+      "objetivo": "atacante",
+      "stats": [
+        "atk",
+        "vel"
+      ],
+      "etapas": 1
+    }
   }
 ]

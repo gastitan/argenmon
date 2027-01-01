@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { damageFormula, captureFormula, PROB_CRITICO } from '@/utils/formulas';
+import { damageFormula, captureFormula, FACTOR_RITMO, PROB_CRITICO } from '@/utils/formulas';
 import { crearRNG } from '@/utils/rng';
 import { efectividad, efectividadCombinada } from '@/data/types';
 
@@ -109,6 +109,18 @@ describe('damageFormula', () => {
       { forzarCritico: false, forzarVariance: 1 },
     );
     expect(debil.efectividad).toBe(0.5);
+  });
+
+  it('valor completo de la fórmula, con el factor de ritmo', () => {
+    const { danio } = damageFormula(
+      { nivel: 50, atk: 70, tipos: ['Normal'] },
+      { def: 70, tipos: ['Normal'] },
+      { poder: 60, tipo: 'Tierra' },
+      rng,
+      { forzarCritico: false, forzarVariance: 1 },
+    );
+    // (22 × 60 × 70 / 70) / 50 + 2 = 28,4
+    expect(danio).toBe(Math.floor(28.4 * FACTOR_RITMO));
   });
 
   it('siempre hace al menos 1 de daño', () => {

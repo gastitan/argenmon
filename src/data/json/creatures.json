@@ -2,21 +2,46 @@
   {
     "id": "hornero",
     "nombre": "Hornero",
-    "tipos": ["Aire"],
-    "hpBase": 55,
-    "atkBase": 55,
+    "tipos": [
+      "Aire"
+    ],
+    "hpBase": 60,
+    "atkBase": 60,
     "defBase": 55,
     "atkEspBase": 55,
     "defEspBase": 55,
     "velBase": 55,
     "tasaCaptura": 0.35,
     "movepool": [
-      { "nivel": 1, "movimientoId": "picotazo" },
-      { "nivel": 1, "movimientoId": "embestida" },
-      { "nivel": 6, "movimientoId": "ala_acero" },
-      { "nivel": 10, "movimientoId": "ala_viento" },
-      { "nivel": 14, "movimientoId": "vuelo_rasante" },
-      { "nivel": 18, "movimientoId": "salto" }
+      {
+        "nivel": 1,
+        "movimientoId": "picotazo"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "embestida"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "nido_barro",
+        "propio": true
+      },
+      {
+        "nivel": 6,
+        "movimientoId": "ala_acero"
+      },
+      {
+        "nivel": 10,
+        "movimientoId": "ala_viento"
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "vuelo_rasante"
+      },
+      {
+        "nivel": 18,
+        "movimientoId": "salto"
+      }
     ],
     "spriteKey": "sprite_hornero",
     "descripcionCatalogo": "Pájaro chico, color teja, de los que andan a los saltos por el suelo buscando bichos. Su nido es un horno de barro de verdad —pesa varios kilos, con un tabique adentro que aparta la entrada del cuarto donde cría. Lo levanta la pareja entera, de a poco, capa sobre capa, esperando que seque. No se va nunca: defiende el mismo pedazo de campo todo el año, y dicen que se acompañan de por vida.",
@@ -25,40 +50,79 @@
   {
     "id": "mara",
     "nombre": "Mara",
-    "tipos": ["Tierra"],
+    "tipos": [
+      "Tierra"
+    ],
     "hpBase": 45,
     "atkBase": 60,
     "defBase": 40,
     "atkEspBase": 35,
     "defEspBase": 40,
     "velBase": 80,
-    "tasaCaptura": 0.40,
+    "tasaCaptura": 0.4,
     "movepool": [
-      { "nivel": 1, "movimientoId": "patada_veloz" },
-      { "nivel": 1, "movimientoId": "golpe_rapido" },
-      { "nivel": 7, "movimientoId": "patada_doble" },
-      { "nivel": 11, "movimientoId": "carrera" },
-      { "nivel": 16, "movimientoId": "patada_potente" }
+      {
+        "nivel": 1,
+        "movimientoId": "patada_veloz"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "golpe_rapido"
+      },
+      {
+        "nivel": 7,
+        "movimientoId": "patada_doble"
+      },
+      {
+        "nivel": 11,
+        "movimientoId": "carrera"
+      },
+      {
+        "nivel": 16,
+        "movimientoId": "patada_potente"
+      }
     ],
     "spriteKey": "sprite_mara"
   },
   {
     "id": "liebre",
     "nombre": "Liebre",
-    "tipos": ["Normal"],
-    "hpBase": 45,
-    "atkBase": 60,
+    "tipos": [
+      "Normal"
+    ],
+    "hpBase": 53,
+    "atkBase": 68,
     "defBase": 40,
     "atkEspBase": 35,
     "defEspBase": 40,
     "velBase": 80,
-    "tasaCaptura": 0.40,
+    "tasaCaptura": 0.4,
     "movepool": [
-      { "nivel": 1,  "movimientoId": "golpe_rapido" },
-      { "nivel": 1,  "movimientoId": "pisada_veloz" },
-      { "nivel": 7,  "movimientoId": "coz" },
-      { "nivel": 11, "movimientoId": "galope" },
-      { "nivel": 16, "movimientoId": "patada_voladora" }
+      {
+        "nivel": 1,
+        "movimientoId": "golpe_rapido"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "pisada_veloz"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "gambeta",
+        "propio": true
+      },
+      {
+        "nivel": 7,
+        "movimientoId": "coz"
+      },
+      {
+        "nivel": 11,
+        "movimientoId": "galope"
+      },
+      {
+        "nivel": 16,
+        "movimientoId": "patada_voladora"
+      }
     ],
     "spriteKey": "sprite_liebre",
     "descripcionCatalogo": "La vi antes de verla: un envión pardo que cruzó el camino y se perdió en el pasto. No es de acá —la trajeron hace más de un siglo, para tener qué cazar— y hoy es lo que más se cruza uno, más que tanto bicho nuestro que ya casi no está. Me cuesta saber qué sentir. La miro correr, libre y ajena, y pienso que el campo cambió para siempre, pero algo sigue corriendo en él.",
@@ -67,21 +131,46 @@
   {
     "id": "vizcacha",
     "nombre": "Vizcacha",
-    "tipos": ["Tierra"],
-    "hpBase": 60,
-    "atkBase": 45,
+    "tipos": [
+      "Tierra"
+    ],
+    "hpBase": 66,
+    "atkBase": 51,
     "defBase": 85,
     "atkEspBase": 40,
     "defEspBase": 70,
     "velBase": 30,
     "tasaCaptura": 0.35,
     "movepool": [
-      { "nivel": 1, "movimientoId": "aranazo" },
-      { "nivel": 1, "movimientoId": "escondite" },
-      { "nivel": 6, "movimientoId": "cuevada" },
-      { "nivel": 10, "movimientoId": "zarpazo" },
-      { "nivel": 14, "movimientoId": "golpe_bajo" },
-      { "nivel": 19, "movimientoId": "patada_potente" }
+      {
+        "nivel": 1,
+        "movimientoId": "aranazo"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "escondite"
+      },
+      {
+        "nivel": 3,
+        "movimientoId": "cuevada"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "vizcachera",
+        "propio": true
+      },
+      {
+        "nivel": 10,
+        "movimientoId": "zarpazo"
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "golpe_bajo"
+      },
+      {
+        "nivel": 19,
+        "movimientoId": "patada_potente"
+      }
     ],
     "spriteKey": "sprite_vizcacha",
     "habitatManual": "Bajo la pampa — la vizcachera no se ve de arriba",
@@ -90,22 +179,51 @@
   {
     "id": "nandu",
     "nombre": "Ñandú",
-    "tipos": ["Tierra", "Aire"],
-    "hpBase": 55,
-    "atkBase": 80,
+    "tipos": [
+      "Tierra",
+      "Aire"
+    ],
+    "hpBase": 40,
+    "atkBase": 64,
     "defBase": 45,
     "atkEspBase": 35,
     "defEspBase": 45,
     "velBase": 75,
-    "tasaCaptura": 0.30,
+    "tasaCaptura": 0.3,
     "movepool": [
-      { "nivel": 1, "movimientoId": "picotazo" },
-      { "nivel": 1, "movimientoId": "patada_veloz" },
-      { "nivel": 6, "movimientoId": "carrera" },
-      { "nivel": 10, "movimientoId": "ala_viento" },
-      { "nivel": 14, "movimientoId": "patada_potente" },
-      { "nivel": 17, "movimientoId": "vuelo_rasante" },
-      { "nivel": 20, "movimientoId": "terramoto" }
+      {
+        "nivel": 1,
+        "movimientoId": "picotazo"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "patada_veloz"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "patada_padre",
+        "propio": true
+      },
+      {
+        "nivel": 6,
+        "movimientoId": "carrera"
+      },
+      {
+        "nivel": 10,
+        "movimientoId": "ala_viento"
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "patada_potente"
+      },
+      {
+        "nivel": 17,
+        "movimientoId": "vuelo_rasante"
+      },
+      {
+        "nivel": 20,
+        "movimientoId": "terramoto"
+      }
     ],
     "spriteKey": "sprite_nandu",
     "habitatManual": "Pastizal abierto, hasta donde llega la vista",
@@ -114,21 +232,46 @@
   {
     "id": "peludo",
     "nombre": "Peludo",
-    "tipos": ["Tierra"],
-    "hpBase": 75,
-    "atkBase": 55,
+    "tipos": [
+      "Tierra"
+    ],
+    "hpBase": 85,
+    "atkBase": 65,
     "defBase": 90,
     "atkEspBase": 30,
     "defEspBase": 80,
     "velBase": 20,
     "tasaCaptura": 0.25,
     "movepool": [
-      { "nivel": 1, "movimientoId": "embestida" },
-      { "nivel": 1, "movimientoId": "zarpazo" },
-      { "nivel": 6, "movimientoId": "aranazo" },
-      { "nivel": 10, "movimientoId": "cuevada" },
-      { "nivel": 14, "movimientoId": "golpe_bajo" },
-      { "nivel": 18, "movimientoId": "terramoto" }
+      {
+        "nivel": 1,
+        "movimientoId": "embestida"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "zarpazo"
+      },
+      {
+        "nivel": 3,
+        "movimientoId": "cuevada"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "acorazarse",
+        "propio": true
+      },
+      {
+        "nivel": 6,
+        "movimientoId": "aranazo"
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "golpe_bajo"
+      },
+      {
+        "nivel": 18,
+        "movimientoId": "terramoto"
+      }
     ],
     "spriteKey": "sprite_peludo",
     "habitatManual": "Donde pueda cavar — y cava en cualquier parte",
@@ -137,20 +280,39 @@
   {
     "id": "sabueso",
     "nombre": "Sabueso",
-    "tipos": ["Normal"],
-    "hpBase": 50,
-    "atkBase": 70,
+    "tipos": [
+      "Normal"
+    ],
+    "hpBase": 57,
+    "atkBase": 75,
     "defBase": 45,
     "atkEspBase": 30,
     "defEspBase": 45,
     "velBase": 75,
-    "tasaCaptura": 0.30,
+    "tasaCaptura": 0.3,
     "movepool": [
-      { "nivel": 1, "movimientoId": "mordida" },
-      { "nivel": 1, "movimientoId": "embestida" },
-      { "nivel": 4, "movimientoId": "aullido" },
-      { "nivel": 8, "movimientoId": "rastreo" },
-      { "nivel": 12, "movimientoId": "colmillo_brutal" }
+      {
+        "nivel": 1,
+        "movimientoId": "mordida"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "embestida"
+      },
+      {
+        "nivel": 4,
+        "movimientoId": "aullido",
+        "propio": true
+      },
+      {
+        "nivel": 8,
+        "movimientoId": "rastreo",
+        "propio": true
+      },
+      {
+        "nivel": 12,
+        "movimientoId": "colmillo_brutal"
+      }
     ],
     "spriteKey": "sprite_dogo",
     "habitatManual": "No vive suelto — anda con el cazador",
@@ -159,20 +321,42 @@
   {
     "id": "jabali",
     "nombre": "Jabalí",
-    "tipos": ["Tierra"],
-    "hpBase": 80,
-    "atkBase": 75,
+    "tipos": [
+      "Tierra"
+    ],
+    "hpBase": 75,
+    "atkBase": 70,
     "defBase": 60,
     "atkEspBase": 25,
     "defEspBase": 50,
     "velBase": 40,
-    "tasaCaptura": 0.20,
+    "tasaCaptura": 0.2,
     "movepool": [
-      { "nivel": 1, "movimientoId": "embestida" },
-      { "nivel": 1, "movimientoId": "bramido" },
-      { "nivel": 5, "movimientoId": "colmillo_jabali" },
-      { "nivel": 10, "movimientoId": "carga" },
-      { "nivel": 15, "movimientoId": "estampida" }
+      {
+        "nivel": 1,
+        "movimientoId": "embestida"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "bramido"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "colmillo_jabali"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "hozar",
+        "propio": true
+      },
+      {
+        "nivel": 10,
+        "movimientoId": "carga"
+      },
+      {
+        "nivel": 15,
+        "movimientoId": "estampida"
+      }
     ],
     "spriteKey": "sprite_jabali",
     "habitatManual": "Hoy, media Argentina — y eso es el problema",
@@ -181,21 +365,47 @@
   {
     "id": "yarara",
     "nombre": "Yarará",
-    "tipos": ["Veneno"],
-    "hpBase": 40,
+    "tipos": [
+      "Veneno"
+    ],
+    "hpBase": 47,
     "atkBase": 50,
     "defBase": 35,
-    "atkEspBase": 85,
+    "atkEspBase": 92,
     "defEspBase": 50,
     "velBase": 60,
-    "tasaCaptura": 0.30,
+    "tasaCaptura": 0.3,
     "movepool": [
-      { "nivel": 1, "movimientoId": "mordida" },
-      { "nivel": 1, "movimientoId": "constriccion" },
-      { "nivel": 7, "movimientoId": "enroscada" },
-      { "nivel": 11, "movimientoId": "colmillo_venenoso" },
-      { "nivel": 15, "movimientoId": "golpe_cola" },
-      { "nivel": 19, "movimientoId": "ataque_acido" }
+      {
+        "nivel": 1,
+        "movimientoId": "mordida"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "constriccion"
+      },
+      {
+        "nivel": 4,
+        "movimientoId": "emboscada",
+        "propio": true
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "colmillo_venenoso",
+        "propio": true
+      },
+      {
+        "nivel": 7,
+        "movimientoId": "enroscada"
+      },
+      {
+        "nivel": 15,
+        "movimientoId": "golpe_cola"
+      },
+      {
+        "nivel": 19,
+        "movimientoId": "ataque_acido"
+      }
     ],
     "spriteKey": "sprite_yarara",
     "habitatManual": "Pastizal y monte — donde menos la esperás",
@@ -204,18 +414,34 @@
   {
     "id": "coipo",
     "nombre": "Coipo",
-    "tipos": ["Agua"],
-    "hpBase": 75,
-    "atkBase": 55,
+    "tipos": [
+      "Agua"
+    ],
+    "hpBase": 64,
+    "atkBase": 44,
     "defBase": 70,
     "atkEspBase": 50,
     "defEspBase": 60,
     "velBase": 35,
     "tasaCaptura": 0.35,
     "movepool": [
-      { "nivel": 1, "movimientoId": "chapoteo" },
-      { "nivel": 1, "movimientoId": "golpe_cola" },
-      { "nivel": 14, "movimientoId": "coletazo" }
+      {
+        "nivel": 1,
+        "movimientoId": "chapoteo"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "golpe_cola"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "barrial",
+        "propio": true
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "coletazo"
+      }
     ],
     "spriteKey": "sprite_coipo",
     "habitatManual": "Al borde del agua, nunca lejos",
@@ -224,19 +450,43 @@
   {
     "id": "zorro",
     "nombre": "Zorro",
-    "tipos": ["Normal"],
-    "hpBase": 55,
-    "atkBase": 60,
+    "tipos": [
+      "Normal"
+    ],
+    "hpBase": 50,
+    "atkBase": 55,
     "defBase": 45,
     "atkEspBase": 55,
     "defEspBase": 50,
     "velBase": 75,
-    "tasaCaptura": 0.30,
+    "tasaCaptura": 0.3,
     "movepool": [
-      { "nivel": 1, "movimientoId": "aranazo" },
-      { "nivel": 1, "movimientoId": "golpe_rapido" },
-      { "nivel": 12, "movimientoId": "escondite" },
-      { "nivel": 16, "movimientoId": "embestida" }
+      {
+        "nivel": 1,
+        "movimientoId": "aranazo"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "golpe_rapido"
+      },
+      {
+        "nivel": 4,
+        "movimientoId": "amague",
+        "propio": true
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "oportunista",
+        "propio": true
+      },
+      {
+        "nivel": 12,
+        "movimientoId": "escondite"
+      },
+      {
+        "nivel": 16,
+        "movimientoId": "embestida"
+      }
     ],
     "spriteKey": "sprite_zorro",
     "habitatManual": "Donde haya qué comer — o sea, en todos lados",
@@ -245,19 +495,38 @@
   {
     "id": "venado",
     "nombre": "Venado",
-    "tipos": ["Normal"],
-    "hpBase": 60,
-    "atkBase": 65,
+    "tipos": [
+      "Normal"
+    ],
+    "hpBase": 75,
+    "atkBase": 81,
     "defBase": 50,
     "atkEspBase": 45,
     "defEspBase": 55,
     "velBase": 70,
-    "tasaCaptura": 0.30,
+    "tasaCaptura": 0.3,
     "movepool": [
-      { "nivel": 1, "movimientoId": "embestida" },
-      { "nivel": 1, "movimientoId": "zarpazo" },
-      { "nivel": 8, "movimientoId": "golpe_rapido" },
-      { "nivel": 14, "movimientoId": "carrera" }
+      {
+        "nivel": 1,
+        "movimientoId": "embestida"
+      },
+      {
+        "nivel": 1,
+        "movimientoId": "zarpazo"
+      },
+      {
+        "nivel": 5,
+        "movimientoId": "alerta",
+        "propio": true
+      },
+      {
+        "nivel": 8,
+        "movimientoId": "golpe_rapido"
+      },
+      {
+        "nivel": 14,
+        "movimientoId": "carrera"
+      }
     ],
     "spriteKey": "sprite_ciervo",
     "habitatManual": "Antes, toda la pampa. Hoy, casi en ninguna parte.",

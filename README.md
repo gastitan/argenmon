@@ -26,6 +26,7 @@ La **Pampa** (primer bioma) está funcional y visualmente completa, publicada en
 npm install
 npm run dev      # servidor de desarrollo en http://localhost:5173
 npm run build    # build de producción
+npm run balance  # simula combates 1 contra 1 para revisar el balance
 npm test         # tests unitarios (Vitest)
 ```
 

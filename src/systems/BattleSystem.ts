@@ -1,10 +1,13 @@
-import { Criatura } from '@/entities/Criatura';
-import type { Movimiento } from '@/data/moves';
+import { Criatura, ETAPA_MAX } from '@/entities/Criatura';
+import type { EstadoAlterado } from '@/entities/Criatura';
+import type { EfectoMovimiento, Movimiento } from '@/data/moves';
+import type { StatCombate } from '@/data/schemas/move.schema';
 import { MOVIMIENTOS } from '@/data/moves';
 import type { Trampa } from '@/data/items';
 import { damageFormula } from '@/utils/formulas';
-import { efectividadCombinada } from '@/data/types';
 import { intentarCaptura } from './CaptureSystem';
+import { elegirMovimientoEntrenador } from './IAEntrenador';
+import { MULT_EVASION, poderEfectivo } from './reglasCombate';
 import type { RNG } from '@/utils/rng';
 import { crearRNG } from '@/utils/rng';
 
@@ -34,10 +37,12 @@ export interface EventoBatalla {
     | 'desmayo_rival'
     | 'cambio_jugador'
     | 'cambio_rival'
-    | 'envenenado'
+    | 'cambio_estado'
     | 'danio_veneno_jugador'
     | 'danio_veneno_rival'
     | 'evasion_sube'
+    | 'cura_jugador'
+    | 'cura_rival'
     | 'captura_sacudida'
     | 'captura_exito'
     | 'captura_fallo'
@@ -57,6 +62,12 @@ export interface EventoBatalla {
   slot?: number;
   automatico?: boolean;
   nivelNuevo?: number;
+  /** En cambio_estado: de quién es el estado. */
+  esJugador?: boolean;
+  /** En cambio_estado y cambio_*: el estado que hay que mostrar en ese momento. */
+  estado?: EstadoAlterado | null;
+  /** En cambio_*: la criatura que entra. */
+  criatura?: Criatura;
 }
 
 export interface EstadoBatalla {
@@ -74,12 +85,20 @@ export interface OpcionesBattle {
   esWild?: boolean;
   entrenadorNombre?: string;
   iniciarDesde?: number;
+  /** Reemplaza la elección del rival (tests y simulador de balance). */
+  elegirRival?: (rival: Criatura, jugador: Criatura) => Movimiento;
 }
 
 // Ataque de emergencia cuando una criatura agotó los PP de todos sus movimientos.
 const MOV_SIN_PP = 'esfuerzo_final';
 
-const MULT_EVASION = [1.0, 0.75, 0.60] as const;
+const NOMBRE_STAT: Record<StatCombate, string> = {
+  atk: 'Ataque',
+  def: 'Defensa',
+  atkEsp: 'Ataque Especial',
+  defEsp: 'Defensa Especial',
+  vel: 'Velocidad',
+};
 
 // ── BattleSystem ─────────────────────────────────────────────────────────────
 
@@ -89,6 +108,7 @@ export class BattleSystem {
   private cola: EventoBatalla[] = [];
   private esWild: boolean;
   private entrenadorNombre: string;
+  private elegirRival?: OpcionesBattle['elegirRival'];
   private activoJugadorIdx = 0;
   private activoRivalIdx = 0;
 
@@ -97,6 +117,7 @@ export class BattleSystem {
     this.rng = crearRNG(seed);
     this.esWild = opciones.esWild ?? true;
     this.entrenadorNombre = opciones.entrenadorNombre ?? 'El rival';
+    this.elegirRival = opciones.elegirRival;
 
     const iniciarDesde = opciones.iniciarDesde ?? 0;
     this.activoJugadorIdx = iniciarDesde;
@@ -166,15 +187,27 @@ export class BattleSystem {
       this._estado.fase = 'esperando_input';
       return this.vaciarCola();
     }
-    this.activoJugadorIdx = idx;
-    this._estado.jugador = nueva;
-    this.emitir({ tipo: 'cambio_jugador', mensaje: `¡${nueva.especie.nombre}, adelante!` });
+    this.entrarJugador(idx);
 
     // El rival ataca después del cambio
     const movRival = this.elegirMovimientoRival();
     this.aplicarAtaque(this._estado.rival, movRival, this._estado.jugador, true);
-    this.cerrarTurno();
+    this.cerrarTurno(nueva);
     return this.vaciarCola();
+  }
+
+  private entrarJugador(idx: number): void {
+    this._estado.jugador.salirDelCampo();
+    const nueva = this._estado.equipoJugador[idx];
+    this.activoJugadorIdx = idx;
+    this._estado.jugador = nueva;
+    this.emitir({
+      tipo: 'cambio_jugador',
+      mensaje: `¡${nueva.especie.nombre}, adelante!`,
+      criatura: nueva,
+      nuevoHp: nueva.hpActual,
+      estado: nueva.estadoAlterado,
+    });
   }
 
   // ── Trampa ──────────────────────────────────────────────────────────────────
@@ -242,10 +275,17 @@ export class BattleSystem {
 
   // ── Fin de turno + switches automáticos ────────────────────────────────────
 
-  private cerrarTurno(): void {
+  /** `recienEntrada` no gasta su primer turno: entró cuando el turno ya había empezado. */
+  private cerrarTurno(recienEntrada?: Criatura): void {
     this._estado.turno++;
     if (this._estado.rival.estaVivo) this.aplicarVeneno(this._estado.rival, false);
     if (this._estado.jugador.estaVivo) this.aplicarVeneno(this._estado.jugador, true);
+    for (const criatura of [this._estado.rival, this._estado.jugador]) {
+      this.secarBarro(criatura);
+      criatura.guardiaTurnoAnterior = criatura.guardia !== null;
+      criatura.guardia = null;
+      if (criatura !== recienEntrada) criatura.turnosActivo++;
+    }
     this.verificarFinTurno();
   }
 
@@ -256,9 +296,11 @@ export class BattleSystem {
         ?? this._estado.equipoRival.find((c) => c.estaVivo);
       if (siguiente) {
         this.activoRivalIdx = this._estado.equipoRival.indexOf(siguiente);
+        this._estado.rival.salirDelCampo();
         this._estado.rival = siguiente;
         const quienManda = this.esWild ? '' : `¡${this.entrenadorNombre} envió a `;
-        this.emitir({ tipo: 'cambio_rival', mensaje: `${quienManda}${siguiente.especie.nombre}!` });
+        this.emitir({ tipo: 'cambio_rival', mensaje: `${quienManda}${siguiente.especie.nombre}!`,
+          criatura: siguiente, nuevoHp: siguiente.hpActual, estado: siguiente.estadoAlterado });
       } else {
         this._estado.resultado = 'victoria';
         this._estado.fase = 'fin';
@@ -269,11 +311,9 @@ export class BattleSystem {
 
     // Auto-switch jugador si se desmayó y quedan criaturas
     if (!this._estado.jugador.estaVivo) {
-      const siguiente = this._estado.equipoJugador.find((c) => c.estaVivo);
-      if (siguiente) {
-        this.activoJugadorIdx = this._estado.equipoJugador.indexOf(siguiente);
-        this._estado.jugador = siguiente;
-        this.emitir({ tipo: 'cambio_jugador', mensaje: `¡${siguiente.especie.nombre}, adelante!` });
+      const siguiente = this._estado.equipoJugador.findIndex((c) => c.estaVivo);
+      if (siguiente !== -1) {
+        this.entrarJugador(siguiente);
       } else {
         this._estado.resultado = 'derrota';
         this._estado.fase = 'fin';
@@ -305,136 +345,181 @@ export class BattleSystem {
     }
   }
 
+  // ── Estados ─────────────────────────────────────────────────────────────────
+
+  /** Una criatura tiene un solo estado a la vez. */
+  private aplicarEstado(criatura: Criatura, estado: EstadoAlterado, mensaje: string): boolean {
+    if (!criatura.estaVivo || criatura.estadoAlterado !== null) return false;
+    criatura.estadoAlterado = estado;
+    this.emitirEstado(criatura, mensaje);
+    return true;
+  }
+
+  private quitarEstado(criatura: Criatura, mensaje: string): void {
+    criatura.estadoAlterado = null;
+    this.emitirEstado(criatura, mensaje);
+  }
+
+  private emitirEstado(criatura: Criatura, mensaje: string): void {
+    this.emitir({
+      tipo: 'cambio_estado',
+      esJugador: criatura === this._estado.jugador,
+      estado: criatura.estadoAlterado,
+      mensaje,
+    });
+  }
+
+  private secarBarro(criatura: Criatura): void {
+    if (!criatura.estaVivo || criatura.estadoAlterado !== 'embarrado') return;
+    criatura.turnosEmbarrado--;
+    if (criatura.turnosEmbarrado <= 0) {
+      this.quitarEstado(criatura, `${criatura.especie.nombre} se sacudió el barro.`);
+    }
+  }
+
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
   private elegirMovimientoRival(): Movimiento {
+    if (this.elegirRival) return this.elegirRival(this._estado.rival, this._estado.jugador);
     const movs = this._estado.rival.movimientos.filter((m) => m.ppActual > 0);
     if (movs.length === 0) return MOVIMIENTOS[MOV_SIN_PP];
 
-    // AI de entrenador: elige el movimiento de mayor daño esperado
     if (!this.esWild) {
-      const movsDanio = movs.filter((m) => m.movimiento.categoria !== 'estado');
-      if (movsDanio.length > 0) {
-        const mejor = movsDanio.reduce((best, m) => {
-          const efect = efectividadCombinada(m.movimiento.tipo, this._estado.jugador.tipos);
-          const stab = this._estado.rival.tipos.includes(m.movimiento.tipo) ? 1.5 : 1;
-          const score = m.movimiento.poder * efect * stab;
-          const bestEfect = efectividadCombinada(best.movimiento.tipo, this._estado.jugador.tipos);
-          const bestStab = this._estado.rival.tipos.includes(best.movimiento.tipo) ? 1.5 : 1;
-          const bestScore = best.movimiento.poder * bestEfect * bestStab;
-          return score > bestScore ? m : best;
-        });
-        return mejor.movimiento;
-      }
+      const elegido = elegirMovimientoEntrenador(this._estado.rival, this._estado.jugador, this.rng);
+      if (elegido) return elegido;
     }
 
-    // Wild o solo movimientos de estado: random
+    // Las salvajes no piensan: eligen al azar.
     const idx = this.rng.rangoEntero(0, movs.length - 1);
     return movs[idx].movimiento;
   }
 
   private determinarOrden(a: Criatura, movA: Movimiento, b: Criatura, movB: Movimiento): boolean {
     if (movA.prioridad !== movB.prioridad) return movA.prioridad > movB.prioridad;
-    if (a.vel !== b.vel) return a.vel > b.vel;
+    const velA = a.statEfectivo('vel');
+    const velB = b.statEfectivo('vel');
+    if (velA !== velB) return velA > velB;
     return this.rng.chance(0.5);
   }
 
-  private aplicarAtaque(atacante: Criatura, movimiento: Movimiento, defensor: Criatura, esJugador: boolean): void {
+  private aplicarAtaque(atacante: Criatura, movimiento: Movimiento, defensor: Criatura, defiendeJugador: boolean): void {
+    const nombre = atacante.especie.nombre;
+    if (atacante.estadoAlterado === 'espantado') {
+      this.quitarEstado(atacante, `¡${nombre} se asustó y no atacó!`);
+      return;
+    }
+
     const ppEntry = atacante.movimientos.find((m) => m.movimiento.id === movimiento.id);
     if (ppEntry) ppEntry.ppActual = Math.max(0, ppEntry.ppActual - 1);
 
+    const { efecto } = movimiento;
+
     if (movimiento.categoria === 'estado') {
-      const efecto = movimiento.efecto;
-      if (efecto?.tipo === 'evasion') {
-        atacante.modificadorEvasion = Math.min(2, atacante.modificadorEvasion + efecto.etapas);
-        this.emitir({ tipo: 'evasion_sube', mensaje: `¡${atacante.especie.nombre} se escondió!` });
-      } else if (efecto?.tipo === 'modificador_stat') {
-        this.aplicarModificadorStat(atacante, defensor, efecto.objetivo, efecto.stat, efecto.etapas);
+      this.emitir({ tipo: 'mensaje', mensaje: `¡${nombre} usó ${movimiento.nombre}!` });
+      if (efecto?.objetivo === 'defensor' && !this.rng.chance(movimiento.precision / 100)) {
+        this.emitir({ tipo: 'mensaje', mensaje: '¡Pero falló!' });
+        return;
+      }
+      if (!efecto || !this.aplicarEfecto(efecto, atacante, defensor)) {
+        this.emitir({ tipo: 'mensaje', mensaje: 'No pasó nada.' });
       }
       return;
     }
 
-    const evasionMult = MULT_EVASION[Math.min(defensor.modificadorEvasion, 2) as 0 | 1 | 2];
-    const precisionEfectiva = (movimiento.precision / 100) * evasionMult;
-    if (!this.rng.chance(precisionEfectiva)) {
-      this.emitir({ tipo: 'mensaje', mensaje: `${atacante.especie.nombre} usó ${movimiento.nombre}... ¡Pero falló!` });
-      return;
+    if (!movimiento.infalible) {
+      const evasionMult = MULT_EVASION[Math.min(defensor.etapaEvasion, 2)];
+      if (!this.rng.chance((movimiento.precision / 100) * evasionMult)) {
+        this.emitir({ tipo: 'mensaje', mensaje: `${nombre} usó ${movimiento.nombre}... ¡Pero falló!` });
+        return;
+      }
     }
 
-    const atkBase = movimiento.categoria === 'fisico' ? atacante.atk : atacante.atkEsp;
-    const atkStage = movimiento.categoria === 'fisico' ? atacante.modificadorAtk : 0;
-    const defBase = movimiento.categoria === 'fisico' ? defensor.def : defensor.defEsp;
-    const defStage = movimiento.categoria === 'fisico' ? defensor.modificadorDef : 0;
-
+    const fisico = movimiento.categoria === 'fisico';
     const resultado = damageFormula(
-      {
-        nivel: atacante.nivel,
-        atk: BattleSystem.statConModificador(atkBase, atkStage),
-        tipos: atacante.tipos,
-      },
-      {
-        def: BattleSystem.statConModificador(defBase, defStage),
-        tipos: defensor.tipos,
-      },
-      { poder: movimiento.poder, tipo: movimiento.tipo },
+      { nivel: atacante.nivel, atk: atacante.statEfectivo(fisico ? 'atk' : 'atkEsp'), tipos: atacante.tipos },
+      { def: defensor.statEfectivo(fisico ? 'def' : 'defEsp'), tipos: defensor.tipos },
+      { poder: poderEfectivo(movimiento, atacante, defensor), tipo: movimiento.tipo },
       this.rng,
     );
+    const danio = defensor.guardia === null
+      ? resultado.danio
+      : Math.max(1, Math.floor(resultado.danio * defensor.guardia));
 
-    defensor.recibirDanio(resultado.danio);
+    defensor.recibirDanio(danio);
 
     const sufijo =
       resultado.esCritico ? ' — ¡Golpe crítico!' :
       resultado.efectividad > 1 ? ' — ¡Es muy efectivo!' :
       resultado.efectividad < 1 ? ' — No es muy efectivo...' : '';
 
-    this.emitir({ tipo: 'mensaje', mensaje: `${atacante.especie.nombre} usó ${movimiento.nombre}${sufijo}` });
+    this.emitir({ tipo: 'mensaje', mensaje: `${nombre} usó ${movimiento.nombre}${sufijo}` });
     this.emitir({
-      tipo: esJugador ? 'danio_jugador' : 'danio_rival',
-      cantidad: resultado.danio,
+      tipo: defiendeJugador ? 'danio_jugador' : 'danio_rival',
+      cantidad: danio,
       nuevoHp: defensor.hpActual,
       critico: resultado.esCritico,
       efectividad: resultado.efectividad,
     });
 
-    const efecto = movimiento.efecto;
-    if (efecto?.tipo === 'envenenar' && defensor.estadoAlterado === null && defensor.estaVivo) {
-      defensor.estadoAlterado = 'envenenado';
-      this.emitir({ tipo: 'envenenado', mensaje: `¡${defensor.especie.nombre} fue envenenado!` });
-    }
-    if (efecto?.tipo === 'modificador_stat' && defensor.estaVivo) {
-      this.aplicarModificadorStat(atacante, defensor, efecto.objetivo, efecto.stat, efecto.etapas);
-    }
-
     if (!defensor.estaVivo) {
       this.emitir({
-        tipo: esJugador ? 'desmayo_jugador' : 'desmayo_rival',
+        tipo: defiendeJugador ? 'desmayo_jugador' : 'desmayo_rival',
         mensaje: `¡${defensor.especie.nombre} se desmayó!`,
       });
+      return;
     }
+    if (efecto) this.aplicarEfecto(efecto, atacante, defensor);
   }
 
-  private aplicarModificadorStat(
-    atacante: Criatura,
-    defensor: Criatura,
-    objetivo: 'atacante' | 'defensor',
-    stat: 'atk' | 'def' | 'atkEsp' | 'defEsp' | 'vel',
-    etapas: number,
-  ): void {
-    const criatura = objetivo === 'atacante' ? atacante : defensor;
-    const clamp = (v: number) => Math.max(-6, Math.min(6, v));
-    const NOMBRES: Record<string, string> = { atk: 'Ataque', def: 'Defensa', atkEsp: 'Ataque Especial', defEsp: 'Defensa Especial', vel: 'Velocidad' };
+  /** Devuelve false si el efecto no cambió nada. */
+  private aplicarEfecto(efecto: EfectoMovimiento, atacante: Criatura, defensor: Criatura): boolean {
+    switch (efecto.tipo) {
+      case 'envenenar':
+        return this.aplicarEstado(defensor, 'envenenado', `¡${defensor.especie.nombre} fue envenenado!`);
 
-    if (stat === 'atk') criatura.modificadorAtk = clamp(criatura.modificadorAtk + etapas);
-    else if (stat === 'def') criatura.modificadorDef = clamp(criatura.modificadorDef + etapas);
+      case 'embarrar':
+        if (!this.aplicarEstado(defensor, 'embarrado', `¡${defensor.especie.nombre} se llenó de barro!`)) return false;
+        defensor.turnosEmbarrado = efecto.turnos;
+        return true;
 
-    const dir = etapas > 0 ? 'aumentó' : 'bajó';
-    this.emitir({ tipo: 'cambio_stat', mensaje: `¡${criatura.especie.nombre} ${dir} su ${NOMBRES[stat] ?? stat}!` });
-  }
+      case 'espantar':
+        if (defensor.yaEspantado) return false;
+        if (!this.aplicarEstado(defensor, 'espantado', `¡${defensor.especie.nombre} se pegó un susto!`)) return false;
+        defensor.yaEspantado = true;
+        return true;
 
-  private static statConModificador(base: number, stage: number): number {
-    const num = 2 + Math.max(0, stage);
-    const den = 2 + Math.max(0, -stage);
-    return Math.max(1, Math.floor(base * num / den));
+      case 'evasion': {
+        const antes = atacante.etapaEvasion;
+        atacante.etapaEvasion = Math.max(antes, Math.min(efecto.maximo ?? ETAPA_MAX, antes + efecto.etapas));
+        if (atacante.etapaEvasion === antes) return false;
+        this.emitir({ tipo: 'evasion_sube', mensaje: `¡Ahora cuesta más acertarle a ${atacante.especie.nombre}!` });
+        return true;
+      }
+
+      case 'guardia': {
+        if (atacante.guardiaTurnoAnterior) return false;
+        atacante.guardia = efecto.fraccionDanio;
+        atacante.curar(Math.floor(atacante.hpMax * efecto.fraccionCura));
+        this.emitir({
+          tipo: atacante === this._estado.jugador ? 'cura_jugador' : 'cura_rival',
+          nuevoHp: atacante.hpActual,
+          mensaje: `¡${atacante.especie.nombre} se puso a cubierto!`,
+        });
+        return true;
+      }
+
+      case 'modificador_stat':
+      case 'modificador_multiple': {
+        const criatura = efecto.objetivo === 'atacante' ? atacante : defensor;
+        const stats = efecto.tipo === 'modificador_stat' ? [efecto.stat] : efecto.stats;
+        const cambiadas = stats.filter((stat) => criatura.modificarEtapa(stat, efecto.etapas));
+        if (cambiadas.length === 0) return false;
+        const verbo = efecto.etapas > 0 ? 'aumentó' : 'bajó';
+        const lista = cambiadas.map((stat) => `su ${NOMBRE_STAT[stat]}`).join(' y ');
+        this.emitir({ tipo: 'cambio_stat', mensaje: `¡${criatura.especie.nombre} ${verbo} ${lista}!` });
+        return true;
+      }
+    }
   }
 
   private emitir(evento: EventoBatalla): void { this.cola.push(evento); }

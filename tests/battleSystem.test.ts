@@ -10,6 +10,11 @@ function mkHornero(nivel = 5): Criatura {
   return new Criatura(ESPECIES.hornero, nivel);
 }
 
+/** Índice del primer movimiento que hace daño (puede haber movimientos de estado antes). */
+function idxAtaque(criatura: Criatura): number {
+  return criatura.movimientos.findIndex((m) => m.movimiento.poder > 0);
+}
+
 function mkMara(nivel = 5): Criatura {
   return new Criatura(ESPECIES.mara, nivel);
 }
@@ -64,7 +69,7 @@ describe('BattleSystem — combate hasta fin', () => {
 
     let intentos = 0;
     while (sys.estado.fase !== 'fin' && intentos < 20) {
-      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) });
       intentos++;
     }
 
@@ -80,7 +85,7 @@ describe('BattleSystem — combate hasta fin', () => {
 
     let intentos = 0;
     while (sys.estado.fase !== 'fin' && intentos < 20) {
-      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) });
       intentos++;
     }
 
@@ -97,7 +102,7 @@ describe('BattleSystem — combate hasta fin', () => {
     const todosEventos: import('@/systems/BattleSystem').EventoBatalla[] = [];
     let intentos = 0;
     while (sys.estado.fase !== 'fin' && intentos < 20) {
-      todosEventos.push(...sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 }));
+      todosEventos.push(...sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) }));
       intentos++;
     }
 
@@ -115,8 +120,8 @@ describe('BattleSystem — equipo múltiple', () => {
     sys.iniciar();
 
     const todosEventos: import('@/systems/BattleSystem').EventoBatalla[] = [];
-    while (sys.estado.fase !== 'fin') {
-      todosEventos.push(...sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 }));
+    for (let i = 0; i < 20 && sys.estado.fase !== 'fin'; i++) {
+      todosEventos.push(...sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) }));
     }
 
     expect(todosEventos.some((e) => e.tipo === 'cambio_rival')).toBe(true);
@@ -131,7 +136,7 @@ describe('BattleSystem — daño', () => {
     const sys = new BattleSystem([jugador], [rival], { seed: 99 });
     sys.iniciar();
     const hpAntes = rival.hpActual;
-    const eventos = sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+    const eventos = sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) });
     const evDanio = eventos.find((e) => e.tipo === 'danio_rival');
     if (evDanio && evDanio.cantidad !== undefined) {
       expect(rival.hpActual).toBe(hpAntes - evDanio.cantidad);
@@ -148,9 +153,10 @@ describe('BattleSystem — daño', () => {
 describe('BattleSystem — determinismo', () => {
   it('la misma seed produce los mismos resultados', () => {
     function correrBatalla(seed: number): number {
-      const sys = new BattleSystem([mkHornero(10)], [mkMara(10)], { seed });
+      const jugador = mkHornero(10);
+      const sys = new BattleSystem([jugador], [mkMara(10)], { seed });
       sys.iniciar();
-      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: 0 });
+      sys.ejecutarTurno({ tipo: 'atacar', movimientoIdx: idxAtaque(jugador) });
       return sys.estado.rival.hpActual;
     }
     expect(correrBatalla(123)).toBe(correrBatalla(123));

@@ -4,6 +4,8 @@ import { TipoEnum } from './type.schema';
 export const MovepoolEntradaSchema = z.object({
   nivel: z.number().int().min(1),
   movimientoId: z.string().min(1),
+  /** Movimiento que define a la especie: siempre está en su set inicial. */
+  propio: z.boolean().optional(),
 });
 
 export const EspecieJSONSchema = z.object({

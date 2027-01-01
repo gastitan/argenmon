@@ -50,7 +50,7 @@ describe('Criaturas nuevas — Coipo', () => {
   it('coipo es de tipo Agua con stats de tanque', () => {
     const c = ESPECIES['coipo'];
     expect(c.tipos).toContain('Agua');
-    expect(c.hpBase).toBe(75);
+    expect(c.hpBase).toBe(64);
     expect(c.defBase).toBe(70);
     expect(c.velBase).toBe(35);
     expect(c.tasaCaptura).toBeGreaterThan(0);
@@ -134,14 +134,8 @@ describe('Movimientos nuevos', () => {
     });
   }
 
-  it('aullido tiene efecto modificador_stat en atk del atacante', () => {
-    const m = MOVIMIENTOS['aullido'];
-    expect(m.efecto?.tipo).toBe('modificador_stat');
-    if (m.efecto?.tipo === 'modificador_stat') {
-      expect(m.efecto.objetivo).toBe('atacante');
-      expect(m.efecto.stat).toBe('atk');
-      expect(m.efecto.etapas).toBeGreaterThan(0);
-    }
+  it('aullido espanta al rival', () => {
+    expect(MOVIMIENTOS['aullido'].efecto).toEqual({ tipo: 'espantar', objetivo: 'defensor' });
   });
 
   it('bramido tiene efecto modificador_stat en atk del defensor', () => {
@@ -177,12 +171,12 @@ describe('Movimientos de Agua', () => {
     expect(m.efecto).toBeFalsy();
   });
 
-  it('coletazo existe con tipo Agua, categoría físico, poder 70, PP 15', () => {
+  it('coletazo existe con tipo Agua, categoría físico, poder 60, PP 15', () => {
     const m = MOVIMIENTOS['coletazo'];
     expect(m).toBeDefined();
     expect(m.tipo).toBe('Agua');
     expect(m.categoria).toBe('fisico');
-    expect(m.poder).toBe(70);
+    expect(m.poder).toBe(60);
     expect(m.pp).toBe(15);
     expect(m.precision).toBe(95);
     expect(m.efecto).toBeFalsy();

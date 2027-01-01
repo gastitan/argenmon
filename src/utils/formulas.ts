@@ -12,6 +12,7 @@ import type { RNG } from './rng';
  *   - Efectividad del tipo: ×0.5, ×1, ×2 según tabla
  *   - Crítico: ×1.5 (probabilidad base 1/16)
  *   - Aleatorio: ×(0.85 a 1.0)
+ *   - Ritmo: ×0.8 fijo, para que los combates duren unos 4 turnos
  */
 
 export interface ParamsAtacante {
@@ -49,6 +50,9 @@ export interface OpcionesDanio {
 
 export const PROB_CRITICO = 1 / 16;
 
+/** Escala general del daño. Bajarla alarga los combates. */
+export const FACTOR_RITMO = 0.8;
+
 export function damageFormula(
   atacante: ParamsAtacante,
   defensor: ParamsDefensor,
@@ -65,7 +69,7 @@ export function damageFormula(
   const critMul = esCritico ? 1.5 : 1;
   const variance = opciones.forzarVariance ?? 0.85 + rng.next() * 0.15;
 
-  const danio = Math.max(1, Math.floor(danioBase * stab * efect * critMul * variance));
+  const danio = Math.max(1, Math.floor(danioBase * stab * efect * critMul * variance * FACTOR_RITMO));
 
   return { danio, esCritico, efectividad: efect, stab, variance };
 }
