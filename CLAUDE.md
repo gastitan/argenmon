@@ -23,13 +23,17 @@
 | Bioma | Estado |
 |-------|--------|
 | Pampa | ✅ Completo (funcional y visual), publicado en itch.io (página pública) |
-| Delta del Paraná | Próximo. Venado de las pampas reasignado acá como encuentro raro |
+| Delta del Paraná | En preparación: mapa mínimo provisorio y paso desde la Pampa. Venado de las pampas reasignado acá como encuentro raro |
 | Chaco | Planeado |
 | Yungas | Planeado |
 | Cuyo | Planeado. Destino futuro de la mara |
 | Patagonia | Planeado. Destino futuro de la mara |
 
 La arquitectura es multi-bioma y data-driven: `biomes.json` es el registro central, la carga de mapas y las tablas de encuentro son por bioma, y `CatalogScene` escala por bioma.
+
+**Contenido por bioma:** cada personaje, entrenador y objeto lleva `biomaId` y solo aparece en ese mapa. Los sprites de edificios y personajes se reutilizan en cualquier bioma. Los árboles de cada bioma se listan en `biome_assets.json`.
+
+**Pasos entre biomas (`biomes.json` → `pasos`):** un casillero del borde que lleva a otro mapa. Puede tener un `guardia` que lo tapa hasta que se activa `flagApertura` (en la Pampa, vencer al Capataz); después se corre y el ida y vuelta queda abierto para siempre. El viaje rápido entre mapas queda para más adelante.
 
 ---
 
@@ -56,7 +60,7 @@ Ante conflicto entre prioridades, gana la de número más bajo.
 - **Pixel art manual:** LibreSprite (tiles, character sheets)
 - **Pipeline de sprites:** Python / Pillow (paleta, alpha, LANCZOS/NEAREST)
 - **Walk-cycles:** PixelLab (generación de spritesheets de caminata)
-- **Editor de mapas:** `tools/map-editor.html` (browser-based, fuente de verdad de `map_pampa.json`)
+- **Editor de mapas:** `tools/map-editor.html` (browser-based, fuente de verdad de todos los `map_*.json`; el bioma se elige arriba o con `?bioma=delta`)
 - **Deploy:** itch.io (embed 960×720, página pública)
 
 **No introducir librerías nuevas sin justificación.** Si algo se resuelve con Phaser puro, se hace con Phaser puro.
@@ -230,7 +234,7 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 - Movimiento: editar `moves.json`.
 - Entrenador: editar `trainers.json`. Civil: `civilians.json`.
 - Encuentro wild: editar `encounters.json`.
-- Bioma: editar `biomes.json`.
+- Bioma: editar `biomes.json` (zonas, pasos, respawn) + entradas en `biome_assets.json`, `biome_intros.json`, `music.json` y la flag `biome.<id>_completed` en `progress.json`. Si falta el mapa, el dev server crea uno vacío. `tests/pasos.test.ts` verifica que no falte nada y que se pueda llegar caminando a cada paso.
 
 **Lógica vs datos:** funciones puras (`calcularStat`, `efectividad`, `encontrarEntrenador`) en TypeScript; JSON describe datos. Los `.ts` en `src/data/` son stubs de re-exportación que preservan la API pública (`ESPECIES`, `MOVIMIENTOS`, `TRAMPAS`, etc.).
 
@@ -282,9 +286,8 @@ Todos los datos (criaturas, movimientos, tipos, NPCs, encuentros, items, biomas)
 
 - **CatalogScene:** flechas de scroll sin verificar in-vivo (el scroll no se dispara con 12 filas en un viewport de 14). La flecha inferior (x=160) cae dentro de la última fila visible: un nombre de más de ~20 caracteres la pisaría.
 - **Distribución de XP (bloqueada):** solo la criatura activa al final del combate recibe XP. Postergado a un sprint de balance post-multi-bioma.
-- **Sistema de objetos del mundo:** agregar un edificio todavía requiere tocar BootScene, map-editor.html y SPRITE_PATHS a mano (a diferencia del sistema de sprites del catálogo, que es una edición de JSON).
+- **Sistema de objetos del mundo:** agregar un sprite de edificio nuevo todavía requiere tocar BootScene, map-editor.html y SPRITE_PATHS a mano (a diferencia del sistema de sprites del catálogo, que es una edición de JSON).
 - **zoneId de tiles de orilla (deuda 12.2-C2):** los tiles `orilla`/`orilla-2` se resuelven con override de runtime en `OverworldScene`; la solución correcta es guardar `zoneId` como campo del tile en `map_pampa.json`. Revisar al integrar Tiled o al sumar bioma con orilla.
-- **`maps.ts` no migrado a JSON** (candidato para integración de Tiled).
 - **Chunk JS > 500 KB** (warning Vite preexistente, no urgente).
 
 ---

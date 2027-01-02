@@ -8,8 +8,8 @@ function findTrainer(id: string) {
 }
 
 describe('Entrenadores — cantidad y existencia', () => {
-  it('existen exactamente 9 entrenadores', () => {
-    expect(DATOS_ENTRENADORES).toHaveLength(9);
+  it('la Pampa tiene exactamente 9 entrenadores', () => {
+    expect(DATOS_ENTRENADORES.filter((t) => t.biomaId === 'pampa')).toHaveLength(9);
   });
 
   it('todos tienen id, nombre, posición y equipo', () => {
