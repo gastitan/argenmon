@@ -204,9 +204,9 @@
     "biomaId": "pampa",
     "nombre": "Juan",
     "tileX": 35,
-    "tileY": 5,
+    "tileY": 2,
     "spriteKey": "char_man_adult_2",
-    "direccion": "left",
+    "direccion": "down",
     "visionTiles": 4,
     "equipo": [
       {

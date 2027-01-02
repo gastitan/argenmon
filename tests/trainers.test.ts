@@ -238,12 +238,12 @@ describe('Trainers derrotados — comportamiento post-derrota', () => {
 });
 
 describe('Juan — entrenador nuevo', () => {
-  it('existe en (35, 5) con sabueso Lv15 y ñandú Lv15', () => {
+  it('existe en (35, 2) con sabueso Lv15 y ñandú Lv15', () => {
     const t = findTrainer('trainer_1780193209975')!;
     expect(t).toBeDefined();
     expect(t.nombre).toBe('Juan');
     expect(t.tileX).toBe(35);
-    expect(t.tileY).toBe(5);
+    expect(t.tileY).toBe(2);
     expect(t.modoActivacion).toBe('vision');
     expect(t.equipo).toHaveLength(2);
     expect(t.equipo[0].especieId).toBe('sabueso');
