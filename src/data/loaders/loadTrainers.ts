@@ -1,3 +1,4 @@
+import { validarUbicaciones } from '@/data/loaders/validarUbicaciones';
 import trainersJson from '@/data/json/trainers.json';
 import { EntrenadoresArraySchema } from '@/data/schemas/trainer.schema';
 import type { TrampaId } from '@/data/schemas/item.schema';
@@ -46,6 +47,10 @@ function loadTrainers(): DatosEntrenador[] {
     }
   }
 
+  validarUbicaciones(
+    'trainers.json',
+    parsed.map((t) => ({ id: t.id, biomaId: t.biomaId, x: t.tileX, y: t.tileY })),
+  );
   return parsed.map((t) => ({
     ...t,
     esJefeFinal: t.esJefeFinal || undefined,

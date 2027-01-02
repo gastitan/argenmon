@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Criollos — Editor de Mapa Pampa</title>
+  <title>Criollos — Editor de mapas</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -354,7 +354,8 @@
 
 <!-- TOOLBAR -->
 <div id="toolbar">
-  <h1>Criollos — Editor Pampa</h1>
+  <h1>Criollos — Editor de mapas</h1>
+  <select id="sel-bioma" class="btn" title="Mapa que estás editando" onchange="cambiarBioma(this)"></select>
   <div class="sep"></div>
   <button class="btn active" id="btn-terrain" onclick="setMode('terrain')">Terreno</button>
   <button class="btn"        id="btn-objects" onclick="setMode('objects')">Objetos / NPCs</button>
@@ -398,16 +399,10 @@
       <div class="legend-item"><div style="width:10px;height:10px;border-radius:50%;background:#4a8aff;border:1px solid #fff4"></div>Civil</div>
       <div class="legend-item"><div style="width:10px;height:10px;border-radius:50%;background:#e84a2a;border:1px solid #fff4"></div>Entrenador</div>
       <div class="legend-item"><div style="width:10px;height:10px;border-radius:50%;background:#e8c870;border:1px solid #fff4"></div>Jefe Final</div>
+      <div class="legend-item"><div style="width:10px;height:10px;background:#ff6ad5;border:1px solid #fff4"></div>Paso a otro bioma (se edita en biomes.json)</div>
 
-      <div class="panel-title">Zonas (X)</div>
-      <div style="font-size:9px;line-height:1.9">
-        <div style="color:#ffff88">0–5 Entrada</div>
-        <div style="color:#88ff88">6–15 Wild Low</div>
-        <div style="color:#88ddff">16–25 Tres Sombras</div>
-        <div style="color:#ffaa44">26–35 Cazadores</div>
-        <div style="color:#aaff44">36–47 Wild High</div>
-        <div style="color:#cc88ff">48–59 Estancia</div>
-      </div>
+      <div class="panel-title">Zonas</div>
+      <div id="lista-zonas" style="font-size:9px;line-height:1.9"></div>
 
       <div class="panel-title">Atajos</div>
       <div class="hint">
@@ -439,6 +434,10 @@
       <div class="panel-title">Agregar</div>
       <button class="save-section-btn" id="add-btn-rancho_a"         onclick="addWorldObject('rancho_a')">+ Rancho A</button>
       <button class="save-section-btn" id="add-btn-rancho_b"         onclick="addWorldObject('rancho_b')">+ Rancho B</button>
+      <button class="save-section-btn" id="add-btn-almacen"          onclick="addWorldObject('almacen')">+ Almacén</button>
+      <button class="save-section-btn" id="add-btn-escuela"          onclick="addWorldObject('escuela')">+ Escuela ★</button>
+      <button class="save-section-btn" id="add-btn-casona_estancia"  onclick="addWorldObject('casona_estancia')">+ Casona ★</button>
+      <button class="save-section-btn" id="add-btn-tranquera_malvi"  onclick="addWorldObject('tranquera_malvi')">+ Tranquera</button>
       <button class="save-section-btn" id="add-btn-iglesia"          onclick="addWorldObject('iglesia')">+ Iglesia ★</button>
       <button class="save-section-btn" id="add-btn-veterinaria"      onclick="addWorldObject('veterinaria')">+ Veterinaria ★</button>
       <button class="save-section-btn" id="add-btn-cerco_vertical"   onclick="addWorldObject('cerco_vertical')">+ Cerco Vertical</button>
@@ -698,7 +697,8 @@
 
 <script>
 // ── Constants ────────────────────────────────────────────────────────────────
-const MAP_W = 60, MAP_H = 30, TILE_PX = 16;
+const TILE_PX = 16;
+let MAP_W = 60, MAP_H = 30;  // se reemplazan por el tamaño del mapa cargado
 
 const TERRAIN_COLORS = {
   pasto:         '#7a9b5a',
@@ -713,22 +713,47 @@ const TERRAIN_COLORS = {
   'orilla-2':    '#4a7a60',
 };
 
-const ZONE_RANGES = [
-  { x1: 0,  x2: 5,  color: 'rgba(255,255,180,0.11)', label: 'ENTRADA' },
-  { x1: 6,  x2: 15, color: 'rgba(120,220,120,0.09)', label: 'WILD LOW' },
-  { x1: 16, x2: 25, color: 'rgba(100,180,255,0.09)', label: 'TRES SOMBRAS' },
-  { x1: 26, x2: 35, color: 'rgba(255,160,60, 0.09)', label: 'CAZADORES' },
-  { x1: 36, x2: 47, color: 'rgba(180,255,100,0.09)', label: 'WILD HIGH' },
-  { x1: 48, x2: 59, color: 'rgba(200,120,255,0.09)', label: 'ESTANCIA' },
-];
+const COLORES_ZONA = ['#ffffb4', '#78dc78', '#64b4ff', '#ffa03c', '#b4ff64', '#c878ff', '#ff8c8c', '#64e6d2'];
 
-function zoneForX(x) {
-  if (x <= 5)  return 'pampa_entrada';
-  if (x <= 15) return 'pampa_wild_low';
-  if (x <= 25) return 'pampa_tres_sombras';
-  if (x <= 35) return 'pampa_cazadores';
-  if (x <= 47) return 'pampa_wild_high';
-  return 'pampa_estancia';
+// ── Bioma en edición (?bioma=<id>) ───────────────────────────────────────────
+const biomaId = new URLSearchParams(location.search).get('bioma') || 'pampa';
+let zonas = [];  // biomes.json → zonas del bioma
+let pasos = [];  // biomes.json → pasos del bioma (solo lectura)
+
+// Listas completas de todos los biomas. Las de abajo (worldObjects, civilians, trainers)
+// tienen solo lo del bioma en edición y se fusionan con estas al guardar.
+const todos = { objetos: [], civiles: [], entrenadores: [] };
+
+const delBioma = lista => lista.filter(e => e.biomaId === biomaId);
+
+// Conserva el orden del archivo y todo lo de los otros biomas.
+function fusionar(completa, actuales) {
+  return [
+    ...completa.filter(e => e.biomaId !== biomaId || actuales.includes(e)),
+    ...actuales.filter(e => !completa.includes(e)),
+  ];
+}
+
+function zonaEn(x, y) {
+  const z = zonas.find(z => x >= z.x1 && x <= z.x2 && y >= (z.y1 ?? 0) && y <= (z.y2 ?? MAP_H - 1));
+  return z ? z.id : '(sin zona)';
+}
+
+function cambiarBioma(sel) {
+  const destino = sel.value;
+  sel.value = biomaId;  // si se cancela por cambios sin guardar, el selector queda bien
+  location.search = '?bioma=' + encodeURIComponent(destino);
+}
+
+function armarPanelBioma(biomas) {
+  const sel = document.getElementById('sel-bioma');
+  for (const b of Object.values(biomas)) sel.add(new Option(b.nombre, b.id, false, b.id === biomaId));
+  document.getElementById('lista-zonas').replaceChildren(...zonas.map((z, i) => {
+    const div = document.createElement('div');
+    div.style.color = COLORES_ZONA[i % COLORES_ZONA.length];
+    div.textContent = `x ${z.x1}–${z.x2}` + (z.y1 != null || z.y2 != null ? `, y ${z.y1 ?? 0}–${z.y2 ?? MAP_H - 1}` : '') + ` ${z.nombre}`;
+    return div;
+  }));
 }
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -827,26 +852,23 @@ function render() {
   if (document.getElementById('chk-zones').checked) {
     const fontSize = Math.max(7, cellSize - 3);
     ctx.font = `bold ${fontSize}px monospace`;
-    for (const z of ZONE_RANGES) {
-      const px = z.x1 * cellSize, pw = (z.x2 - z.x1 + 1) * cellSize;
-      ctx.fillStyle = z.color;
-      ctx.fillRect(px, 0, pw, MAP_H * cellSize);
+    ctx.lineWidth = 1;
+    zonas.forEach((z, i) => {
+      const y1 = z.y1 ?? 0, y2 = z.y2 ?? MAP_H - 1;
+      const px = z.x1 * cellSize, py = y1 * cellSize;
+      const pw = (z.x2 - z.x1 + 1) * cellSize, ph = (y2 - y1 + 1) * cellSize;
+      ctx.fillStyle = COLORES_ZONA[i % COLORES_ZONA.length] + '1a';
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeRect(px + 0.5, py + 0.5, pw, ph);
       ctx.save();
-      ctx.translate(px + pw / 2, MAP_H * cellSize / 2);
+      ctx.translate(px + pw / 2, py + ph / 2);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.28)';
-      ctx.fillText(z.label, 0, 0);
+      ctx.fillText(z.nombre.toUpperCase(), 0, 0);
       ctx.restore();
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1;
-    for (const z of ZONE_RANGES) {
-      ctx.beginPath();
-      ctx.moveTo(z.x1 * cellSize + 0.5, 0);
-      ctx.lineTo(z.x1 * cellSize + 0.5, canvas.height);
-      ctx.stroke();
-    }
+    });
   }
 
   // 3. Grid
@@ -903,6 +925,24 @@ function render() {
       if (tr.spriteKey) drawNpcSprite(tr.tileX, tr.tileY, tr.spriteKey, color, npcR, isSel);
       else              drawNpcDot(tr.tileX, tr.tileY, color, npcR, isSel);
       if (isSel && cellSize >= 10) drawNpcLabel(tr.tileX, tr.tileY, tr.nombre, color);
+    }
+  }
+
+  // 6.5 Pasos a otros biomas y los dos lugares de su guardia
+  for (const p of pasos) {
+    const marcar = (x, y, color, texto) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.strokeRect(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
+      if (texto && cellSize >= 10) {
+        ctx.fillStyle = color; ctx.font = `${Math.max(7, cellSize - 4)}px monospace`;
+        ctx.textAlign = x > MAP_W / 2 ? 'right' : 'left';
+        ctx.fillText(texto, (x > MAP_W / 2 ? x + 1 : x) * cellSize, y * cellSize - 2);
+      }
+    };
+    marcar(p.x, p.y, '#ff6ad5', 'a ' + p.destino.biomaId);
+    if (p.guardia) {
+      marcar(p.guardia.cerrado.x, p.guardia.cerrado.y, '#b04a94');
+      marcar(p.guardia.abierto.x, p.guardia.abierto.y, '#b04a94');
     }
   }
 
@@ -1152,9 +1192,13 @@ function updateStatus(t) {
   const hasTree = trees.has(`${t.x},${t.y}`);
   document.getElementById('st-pos').textContent     = `(${t.x}, ${t.y})`;
   document.getElementById('st-terrain').textContent = (tiles[t.y]?.[t.x] ?? '?') + (hasTree ? ' [árbol]' : '');
-  document.getElementById('st-zone').textContent    = zoneForX(t.x);
+  document.getElementById('st-zone').textContent    = zonaEn(t.x, t.y);
 
   const ents = [];
+  pasos.forEach(p => {
+    if (p.x === t.x && p.y === t.y) ents.push('[paso] ' + p.id);
+    if (p.guardia && [p.guardia.cerrado, p.guardia.abierto].some(g => g.x === t.x && g.y === t.y)) ents.push('[guardia] ' + p.guardia.nombre);
+  });
   worldObjects.forEach(o  => { if (resolveFootprint(o).some(fp => fp.x === t.x && fp.y === t.y)) ents.push('[obj] ' + o.id); });
   civilians.forEach(c     => { if (c.tileX  === t.x && c.tileY  === t.y) ents.push('[civil] '   + c.nombre); });
   trainers.forEach(tr     => { if (tr.tileX === t.x && tr.tileY === t.y) ents.push((tr.esJefeFinal ? '[jefe] ' : '[trainer] ') + tr.nombre); });
@@ -1235,6 +1279,10 @@ function buildList(containerId, items, mapper) {
 const PLACEABLE_SPRITES = {
   rancho_a:         { spriteWidth: 32, spriteHeight: 48, unique: false },
   rancho_b:         { spriteWidth: 48, spriteHeight: 48, unique: false },
+  almacen:          { spriteWidth: 32, spriteHeight: 48, unique: false },
+  escuela:          { spriteWidth: 32, spriteHeight: 48, unique: true  },
+  casona_estancia:  { spriteWidth: 48, spriteHeight: 64, unique: true  },
+  tranquera_malvi:  { spriteWidth: 48, spriteHeight: 32, unique: false, footprint: [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }] },
   iglesia:          { spriteWidth: 48, spriteHeight: 64, unique: true  },
   veterinaria:      { spriteWidth: 48, spriteHeight: 48, unique: true  },
   cerco_vertical:   { spriteWidth: 16, spriteHeight: 48, unique: false },
@@ -1260,10 +1308,12 @@ function addWorldObject(spriteId) {
   const id = `${spriteId}_${Date.now()}`;
   const newObj = {
     id,
+    biomaId,
     spriteId,
     posicion: { x: 1, y: 1 },
     spriteWidth:  spec.spriteWidth,
     spriteHeight: spec.spriteHeight,
+    ...(spec.footprint ? { footprint: spec.footprint } : {}),
   };
   worldObjects.push(newObj);
   markDirty('edificios');
@@ -1320,7 +1370,7 @@ async function saveMap() {
       const [x, y] = key.split(',').map(Number);
       return { x, y };
     });
-    await postJson('/api/map-editor/save-map', { width: MAP_W, height: MAP_H, tiles, trees: treesArr });
+    await postJson('/api/map-editor/save-map?bioma=' + encodeURIComponent(biomaId), { width: MAP_W, height: MAP_H, tiles, trees: treesArr });
     dirtyMap = false;
     toast('Mapa guardado. Refrescá el juego para ver los cambios.');
   } catch (e) { toast('Error al guardar mapa: ' + e.message, false); }
@@ -1328,7 +1378,7 @@ async function saveMap() {
 
 async function saveEdificios() {
   try {
-    await postJson('/api/map-editor/save-objects', { objetos: worldObjects });
+    await postJson('/api/map-editor/save-objects', { objetos: todos.objetos = fusionar(todos.objetos, worldObjects) });
     dirtyEdificios = false;
     document.getElementById('save-btn-edificios').disabled = true;
     toast('Edificios guardados. Refrescá el juego.');
@@ -1338,7 +1388,7 @@ async function saveEdificios() {
 async function saveCiviles() {
   if (!validateAllNewNpcs()) return;
   try {
-    await postJson('/api/map-editor/save-civilians', { civiles: civilians });
+    await postJson('/api/map-editor/save-civilians', { civiles: todos.civiles = fusionar(todos.civiles, civilians) });
     dirtyCiviles = false;
     panelDirty   = false;
     // Marcar todos los civiles como guardados (id ya no editable)
@@ -1368,7 +1418,7 @@ async function saveTrainers() {
       await postJson('/api/map-editor/save-progress', progressData);
       progressDirty = false;
     }
-    await postJson('/api/map-editor/save-trainers', trainers);
+    await postJson('/api/map-editor/save-trainers', todos.entrenadores = fusionar(todos.entrenadores, trainers));
     dirtyTrainers     = false;
     trainerPanelDirty = false;
     // Marcar todos los entrenadores como guardados (id ya no editable)
@@ -1399,9 +1449,9 @@ async function saveAllObjects() {
       progressDirty = false;
     }
     await Promise.all([
-      postJson('/api/map-editor/save-objects',   { objetos: worldObjects }),
-      postJson('/api/map-editor/save-civilians',  { civiles: civilians }),
-      postJson('/api/map-editor/save-trainers',   trainers),
+      postJson('/api/map-editor/save-objects',   { objetos: todos.objetos = fusionar(todos.objetos, worldObjects) }),
+      postJson('/api/map-editor/save-civilians',  { civiles: todos.civiles = fusionar(todos.civiles, civilians) }),
+      postJson('/api/map-editor/save-trainers',   todos.entrenadores = fusionar(todos.entrenadores, trainers)),
     ]);
     dirtyEdificios = false; dirtyCiviles = false; dirtyTrainers = false;
     // Marcar todos los NPCs como guardados
@@ -1694,7 +1744,7 @@ function validateCivilPanel() {
       document.getElementById('cep-id-input').classList.add('err');
       valid = false;
     } else {
-      const allIds = [...civilians.map(cv => cv.id), ...trainers.map(tr => tr.id)];
+      const allIds = [...fusionar(todos.civiles, civilians), ...fusionar(todos.entrenadores, trainers)].map(e => e.id);
       if (allIds.filter(id => id === idVal).length > 1) {
         idErr.textContent = 'Este ID ya existe. Debe ser único entre civiles y entrenadores.'; idErr.classList.add('vis');
         document.getElementById('cep-id-input').classList.add('err');
@@ -2177,7 +2227,7 @@ function validateTrainerPanel() {
       document.getElementById('tep-id-input').classList.add('err');
       valid = false;
     } else {
-      const allIds = [...civilians.map(cv => cv.id), ...trainers.map(tr => tr.id)];
+      const allIds = [...fusionar(todos.civiles, civilians), ...fusionar(todos.entrenadores, trainers)].map(e => e.id);
       if (allIds.filter(id => id === idVal).length > 1) {
         idErr.textContent = 'Este ID ya existe. Debe ser único entre civiles y entrenadores.'; idErr.classList.add('vis');
         document.getElementById('tep-id-input').classList.add('err');
@@ -2252,6 +2302,7 @@ function addCivil() {
   const defaultKey = catalogSprites[0]?.spriteKey ?? '';
   const newCivil = {
     id,
+    biomaId,
     nombre:   'Civil sin nombre',
     tileX:    1,
     tileY:    1,
@@ -2276,6 +2327,7 @@ function addTrainer() {
   const newTrainer = {
     id,
     nombre:         'Entrenador sin nombre',
+    biomaId,
     tileX:          1,
     tileY:          1,
     spriteKey:      defaultKey,
@@ -2396,7 +2448,7 @@ function deleteTrainerFromPanel() {
 // ── Validate all new NPC ids before any save ──────────────────────────────────
 function validateAllNewNpcs() {
   if (newNpcIds.size === 0) return true;
-  const allIds = [...civilians.map(c => c.id), ...trainers.map(tr => tr.id)];
+  const allIds = [...fusionar(todos.civiles, civilians), ...fusionar(todos.entrenadores, trainers)].map(e => e.id);
   const idRe   = /^[a-zA-Z0-9_]+$/;
 
   for (const c of civilians) {
@@ -2459,7 +2511,7 @@ function createMissingFlag() {
 }
 
 function logOrphanedFlags() {
-  const usedByTrainers = new Set(trainers.map(tr => tr.flagDerrota).filter(Boolean));
+  const usedByTrainers = new Set(todos.entrenadores.map(tr => tr.flagDerrota).filter(Boolean));
   const orphaned = Object.keys(progressData.flags)
     .filter(k => k.startsWith('trainer.') && !usedByTrainers.has(k));
   if (orphaned.length > 0) {
@@ -2497,7 +2549,7 @@ async function init() {
   ctx.fillText('Cargando datos...', canvas.width / 2, canvas.height / 2);
 
   try {
-    const res = await fetch('/api/map-editor/data');
+    const res = await fetch('/api/map-editor/data?bioma=' + encodeURIComponent(biomaId));
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
     const data = await res.json();
 
@@ -2512,9 +2564,18 @@ async function init() {
     await preloadSprites();
 
     tiles        = data.mapData.tiles;
-    worldObjects = data.worldObjects.objetos;
-    civilians    = data.civilians.civiles;
-    trainers     = data.trainers;
+    MAP_W        = data.mapData.width;
+    MAP_H        = data.mapData.height;
+    zonas        = data.biomes[biomaId].zonas;
+    pasos        = data.biomes[biomaId].pasos ?? [];
+    todos.objetos      = data.worldObjects.objetos;
+    todos.civiles      = data.civilians.civiles;
+    todos.entrenadores = data.trainers;
+    worldObjects = delBioma(todos.objetos);
+    civilians    = delBioma(todos.civiles);
+    trainers     = delBioma(todos.entrenadores);
+    armarPanelBioma(data.biomes);
+    resizeCanvas();
     creatures    = data.creatures ?? [];
     progressData = data.progress ?? { flags: {}, counters: {}, variables: {} };
 

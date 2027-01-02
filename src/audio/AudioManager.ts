@@ -31,11 +31,10 @@ class AudioManagerClass {
     this.crossfadeTo(config.overworldTrack);
   }
 
-  playBattle(): void {
-    // Toma el battleTrack del primer bioma disponible (compartido globalmente por ahora).
-    const config = Object.values(MUSICA)[0];
+  playBattle(biomaId: string): void {
+    const config = MUSICA[biomaId];
     if (!config) {
-      console.warn('[AudioManager] Sin config de música cargada');
+      console.warn(`[AudioManager] Sin config de música para bioma "${biomaId}"`);
       return;
     }
     this.crossfadeTo(config.battleTrack);

@@ -4,8 +4,120 @@
     "nombre": "Pampa húmeda",
     "jefe": "capataz",
     "flagCompletado": "biome.pampa_completed",
+    "siguienteBioma": "delta",
+    "respawn": {
+      "x": 2,
+      "y": 15
+    },
+    "mapa": "map_pampa.json",
+    "zonas": [
+      {
+        "id": "pampa_entrada",
+        "nombre": "Entrada",
+        "x1": 0,
+        "x2": 5
+      },
+      {
+        "id": "pampa_wild_low",
+        "nombre": "Wild Low",
+        "x1": 6,
+        "x2": 15
+      },
+      {
+        "id": "pampa_tres_sombras",
+        "nombre": "Tres Sombras",
+        "x1": 16,
+        "x2": 25
+      },
+      {
+        "id": "pampa_cazadores",
+        "nombre": "Cazadores",
+        "x1": 26,
+        "x2": 35
+      },
+      {
+        "id": "pampa_wild_high",
+        "nombre": "Wild High",
+        "x1": 36,
+        "x2": 47
+      },
+      {
+        "id": "pampa_estancia",
+        "nombre": "Estancia",
+        "x1": 48,
+        "x2": 59
+      }
+    ],
+    "pasos": [
+      {
+        "id": "pampa_a_delta",
+        "x": 59,
+        "y": 22,
+        "destino": {
+          "biomaId": "delta",
+          "x": 1,
+          "y": 15
+        },
+        "guardia": {
+          "nombre": "Rufino",
+          "spriteKey": "char_worker_apron",
+          "flagApertura": "biome.pampa_completed",
+          "cerrado": {
+            "x": 58,
+            "y": 22,
+            "dialogo": "Por acá no se pasa, pibe. Orden del Capataz. Yo nomás cuido el camino."
+          },
+          "abierto": {
+            "x": 58,
+            "y": 23,
+            "dialogo": "Pasá tranquilo. Derecho por el camino llegás al río. Acá no cierro más."
+          }
+        }
+      }
+    ]
+  },
+  "delta": {
+    "id": "delta",
+    "nombre": "Delta del Paraná",
+    "jefe": null,
+    "flagCompletado": "biome.delta_completed",
     "siguienteBioma": null,
-    "respawn": { "x": 2, "y": 15 },
-    "mapa": "map_pampa.json"
+    "respawn": {
+      "x": 3,
+      "y": 15
+    },
+    "mapa": "map_delta.json",
+    "zonas": [
+      {
+        "id": "delta_costa",
+        "nombre": "Costa",
+        "x1": 0,
+        "x2": 13
+      },
+      {
+        "id": "delta_rio",
+        "nombre": "Río",
+        "x1": 14,
+        "x2": 17
+      },
+      {
+        "id": "delta_isla",
+        "nombre": "Isla",
+        "x1": 18,
+        "x2": 39
+      }
+    ],
+    "pasos": [
+      {
+        "id": "delta_a_pampa",
+        "x": 0,
+        "y": 15,
+        "destino": {
+          "biomaId": "pampa",
+          "x": 58,
+          "y": 22
+        }
+      }
+    ]
   }
 }

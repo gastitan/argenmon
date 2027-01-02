@@ -1,57 +1,42 @@
 /**
  * Datos del mapa resueltos desde el bioma activo (biomes.json → campo mapa).
  * Editá el mapa visualmente en http://localhost:5173/map-editor (solo en dev).
- *
- * Zonas por X:
- *   pampa_entrada      x 0–5
- *   pampa_wild_low     x 6–15
- *   pampa_tres_sombras x 16–25
- *   pampa_cazadores    x 26–35
- *   pampa_wild_high    x 36–47
- *   pampa_estancia     x 48–59
+ * Las zonas de cada mapa se declaran en biomes.json → zonas.
  *
  * Tipos de terreno y su índice para el tileset de Phaser:
  *   pasto        → 0
  *   pasto_alto   → 1  (encuentros)
  *   agua         → 3  (colisión)
  *   vereda       → 4  (transitable, sin encuentros)
- *   monte        → 5  (encuentros en pampa_cazadores)
+ *   monte        → 5  (encuentros)
  *   tierra_pelada→ 6  (transitable, sin encuentros)
  *   camino       → 7  (transitable, sin encuentros)
- *   orilla       → 8  (encuentros en pampa_orilla; orilla oeste)
+ *   orilla       → 8  (encuentros en <bioma>_orilla; orilla oeste)
  *   orilla-2     → 9  (mismos encuentros; orilla norte)
  *
- * Los árboles NO usan tile índice 2. Su presencia se almacena en el campo
- * `trees` del JSON (o, en formato viejo, en tiles con valor 'arbol').
- * La colisión se registra en tilesObjetosMundo (OverworldScene), igual que edificios.
+ * Los árboles NO usan tile índice 2: están en el campo `trees` del JSON.
+ * Su colisión se calcula en utils/colisionMapa.ts, igual que la de los edificios.
  */
 
-import mapPampaJson from './json/map_pampa.json';
 import { getBiome } from '@/data/loaders/loadBiomes';
+import { MapaSchema, type MapaJSON } from '@/data/schemas/mapa.schema';
+import type { Zona } from '@/data/schemas/biome.schema';
 import type { TipoTerreno } from '@/data/tile_types';
 
 export type { TipoTerreno } from '@/data/tile_types';
 
-export type ZoneId =
-  | 'pampa_entrada'
-  | 'pampa_wild_low'
-  | 'pampa_tres_sombras'
-  | 'pampa_cazadores'
-  | 'pampa_wild_high'
-  | 'pampa_estancia';
-
 export interface TileData {
   terreno: TipoTerreno;
-  zoneId: ZoneId;
+  zoneId: string;
 }
 
-function zoneForX(x: number): ZoneId {
-  if (x <= 5)  return 'pampa_entrada';
-  if (x <= 15) return 'pampa_wild_low';
-  if (x <= 25) return 'pampa_tres_sombras';
-  if (x <= 35) return 'pampa_cazadores';
-  if (x <= 47) return 'pampa_wild_high';
-  return 'pampa_estancia';
+/** Id de la zona que contiene (x, y). Lanza si el tile quedó sin zona. */
+export function zonaEn(zonas: readonly Zona[], x: number, y: number): string {
+  const zona = zonas.find(
+    (z) => x >= z.x1 && x <= z.x2 && y >= (z.y1 ?? 0) && y <= (z.y2 ?? Infinity),
+  );
+  if (!zona) throw new Error(`[maps] El tile (${x}, ${y}) no pertenece a ninguna zona. Revisá biomes.json.`);
+  return zona.id;
 }
 
 export function terrenoToTileIndex(terreno: TipoTerreno): number {
@@ -68,16 +53,26 @@ export function terrenoToTileIndex(terreno: TipoTerreno): number {
   }
 }
 
-type MapJson = { tiles: string[][]; trees?: { x: number; y: number }[] };
+// Todo archivo json/map_*.json queda disponible: sumar un bioma no requiere tocar este archivo.
+const ARCHIVOS_MAPA = import.meta.glob<unknown>('./json/map_*.json', { eager: true, import: 'default' });
 
-const MAP_REGISTRY: Record<string, MapJson> = {
-  'map_pampa.json': mapPampaJson as unknown as MapJson,
-};
+function leerMapa(archivo: string, biomaId: string): MapaJSON {
+  const json = ARCHIVOS_MAPA[`./json/${archivo}`];
+  if (!json) throw new Error(`[maps] Archivo de mapa "${archivo}" no encontrado para bioma "${biomaId}".`);
+  try {
+    return MapaSchema.parse(json);
+  } catch (err) {
+    console.error(`Error parsing ${archivo}:`, err);
+    throw new Error(`Failed to load map data. Check ${archivo} structure.`);
+  }
+}
 
 type BiomeMapCache = {
   mapa: TileData[][];
   arboles: ReadonlySet<string>;
   numeros: number[][];
+  ancho: number;
+  alto: number;
 };
 
 const _cache: Map<string, BiomeMapCache> = new Map();
@@ -87,32 +82,19 @@ function getDatosMapa(biomaId: string): BiomeMapCache {
   if (cached) return cached;
 
   const biome = getBiome(biomaId);
-  const json = MAP_REGISTRY[biome.mapa];
-  if (!json) {
-    throw new Error(`[maps] Archivo de mapa "${biome.mapa}" no encontrado para bioma "${biomaId}".`);
-  }
-
-  const arbolesSet = new Set<string>();
-  if (json.trees) {
-    for (const { x, y } of json.trees) arbolesSet.add(`${x},${y}`);
-  } else {
-    json.tiles.forEach((row, y) => row.forEach((t, x) => {
-      if (t === 'arbol') arbolesSet.add(`${x},${y}`);
-    }));
-  }
+  const json = leerMapa(biome.mapa, biomaId);
+  const arbolesSet = new Set(json.trees.map(({ x, y }) => `${x},${y}`));
 
   const mapa: TileData[][] = json.tiles.map((fila, y) =>
     fila.map((terreno, x) => ({
-      terreno: (arbolesSet.has(`${x},${y}`) ? 'arbol' : terreno) as TipoTerreno,
-      zoneId: zoneForX(x),
+      terreno: arbolesSet.has(`${x},${y}`) ? 'arbol' : terreno,
+      zoneId: zonaEn(biome.zonas, x, y),
     }))
   );
 
-  const numeros: number[][] = json.tiles.map((fila) =>
-    fila.map((t) => terrenoToTileIndex(t as TipoTerreno))
-  );
+  const numeros: number[][] = json.tiles.map((fila) => fila.map(terrenoToTileIndex));
 
-  const result: BiomeMapCache = { mapa, arboles: arbolesSet as ReadonlySet<string>, numeros };
+  const result: BiomeMapCache = { mapa, arboles: arbolesSet, numeros, ancho: json.width, alto: json.height };
   _cache.set(biomaId, result);
   return result;
 }
@@ -130,4 +112,10 @@ export function getArboles(biomaId: string): ReadonlySet<string> {
 /** Devuelve el TileData en (tx, ty) para el bioma dado, o undefined si está fuera de rango. */
 export function getTileData(tx: number, ty: number, biomaId: string): TileData | undefined {
   return getDatosMapa(biomaId).mapa[ty]?.[tx];
+}
+
+/** Tamaño del mapa del bioma, en tiles. */
+export function getDimensiones(biomaId: string): { ancho: number; alto: number } {
+  const { ancho, alto } = getDatosMapa(biomaId);
+  return { ancho, alto };
 }

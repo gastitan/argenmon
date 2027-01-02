@@ -38,6 +38,16 @@
           { "especieId": "coipo", "peso": 100, "nivelMin": 3, "nivelMax": 7 }
         ]
       }
+    },
+    "delta": {
+      "delta_isla": {
+        "rate": 0.10,
+        "tipoTile": "pasto_alto",
+        "criaturas": [
+          { "especieId": "coipo",  "peso": 70, "nivelMin": 11, "nivelMax": 13 },
+          { "especieId": "yarara", "peso": 30, "nivelMin": 11, "nivelMax": 13 }
+        ]
+      }
     }
   }
 }

@@ -1,12 +1,14 @@
+import { getDimensiones } from '@/data/maps';
 import type { ObjetoMundo } from '@/data/schemas/world_objects';
 
-// Constantes del mapa de Pampa — sincronizadas con maps.ts y el schema de world_objects.
-const TILE_PX   = 16;
-const MAP_W     = 60;
-const MAP_H     = 30;
+const TILE_PX = 16;
 
-function inBounds(x: number, y: number): boolean {
-  return x >= 0 && x < MAP_W && y >= 0 && y < MAP_H;
+interface Dimensiones { ancho: number; alto: number }
+
+const SIN_LIMITE: Dimensiones = { ancho: Infinity, alto: Infinity };
+
+function dentro(x: number, y: number, { ancho, alto }: Dimensiones): boolean {
+  return x >= 0 && x < ancho && y >= 0 && y < alto;
 }
 
 /**
@@ -23,6 +25,7 @@ export function calcularFootprintAutomatico(
   posicion: { x: number; y: number },
   spriteWidth: number,
   spriteHeight: number,
+  limites: Dimensiones = SIN_LIMITE,
 ): Array<{ x: number; y: number }> {
   // Posición del sprite en píxeles (espejo exacto de crearObjetosMundo en OverworldScene)
   const cx = posicion.x * TILE_PX + TILE_PX / 2;  // centro X del sprite
@@ -37,7 +40,7 @@ export function calcularFootprintAutomatico(
   const tiles: Array<{ x: number; y: number }> = [];
   for (let y = topTile; y <= bottomTile; y++) {
     for (let x = leftTile; x <= rightTile; x++) {
-      if (inBounds(x, y)) tiles.push({ x, y });
+      if (dentro(x, y, limites)) tiles.push({ x, y });
     }
   }
   return tiles;
@@ -50,10 +53,11 @@ export function calcularFootprintAutomatico(
  * En ambos casos filtra tiles fuera del mapa.
  */
 export function resolverFootprint(obj: ObjetoMundo): Array<{ x: number; y: number }> {
+  const limites = getDimensiones(obj.biomaId);
   if (obj.footprint) {
     return obj.footprint
       .map(({ dx, dy }) => ({ x: obj.posicion.x + dx, y: obj.posicion.y + dy }))
-      .filter(({ x, y }) => inBounds(x, y));
+      .filter(({ x, y }) => dentro(x, y, limites));
   }
-  return calcularFootprintAutomatico(obj.posicion, obj.spriteWidth, obj.spriteHeight);
+  return calcularFootprintAutomatico(obj.posicion, obj.spriteWidth, obj.spriteHeight, limites);
 }

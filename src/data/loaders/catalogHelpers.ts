@@ -117,15 +117,17 @@ export function calcularScrollOffset(
   return Math.max(0, Math.min(offset, maxOffset));
 }
 
-// Lista de biomaIds desbloqueados para el jugador: el bioma actual + los completados.
+// Lista de biomaIds desbloqueados para el jugador: el actual, los completados y los ya visitados.
 // Función pura para facilitar tests.
 export function biomasDesbloqueados(
   biomaActual: string,
   getFlag: (id: string) => boolean,
   biomes: Record<string, { flagCompletado: string }>,
+  visitado: (biomaId: string) => boolean = () => false,
 ): string[] {
   return Object.keys(biomes).filter(
-    (biomaId) => biomaId === biomaActual || getFlag(biomes[biomaId].flagCompletado),
+    (biomaId) =>
+      biomaId === biomaActual || getFlag(biomes[biomaId].flagCompletado) || visitado(biomaId),
   );
 }
 

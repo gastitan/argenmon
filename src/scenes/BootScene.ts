@@ -25,7 +25,7 @@ export class BootScene extends Phaser.Scene {
       this.load.image(sprite.spriteKey, `assets/raw_sprites/characters/${sprite.spriteKey}.png`);
     }
 
-    // POR BIOMA — recorre todos los biomas declarados (hoy solo Pampa).
+    // POR BIOMA — recorre todos los biomas declarados.
     // Para agregar lazy load en el futuro: reemplazar Object.keys(BIOMES) por [biomaActual].
     // Phaser deduplica por key internamente, no hace falta un Set manual.
     for (const biomaId of Object.keys(BIOMES)) {

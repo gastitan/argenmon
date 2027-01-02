@@ -17,7 +17,7 @@ describe('biomes.json — carga y estructura', () => {
     expect(pampa.nombre).toBe('Pampa húmeda');
     expect(pampa.jefe).toBe('capataz');
     expect(pampa.flagCompletado).toBe('biome.pampa_completed');
-    expect(pampa.siguienteBioma).toBeNull();
+    expect(pampa.siguienteBioma).toBe('delta');
     expect(pampa.respawn).toEqual({ x: 2, y: 15 });
     expect(pampa.mapa).toBe('map_pampa.json');
   });
@@ -46,6 +46,7 @@ describe('BiomesCatalogSchema — validación', () => {
         siguienteBioma: null,
         respawn: { x: 2, y: 15 },
         mapa: 'map_pampa.json',
+        zonas: [{ id: 'z', nombre: 'Z', x1: 0, x2: 59 }],
       },
     };
     expect(() => BiomesCatalogSchema.parse(json)).toThrow();
@@ -60,6 +61,7 @@ describe('BiomesCatalogSchema — validación', () => {
         siguienteBioma: null,
         respawn: { x: 2, y: 15 },
         mapa: 'map_pampa.json',
+        zonas: [{ id: 'z', nombre: 'Z', x1: 0, x2: 59 }],
       },
     };
     expect(() => BiomesCatalogSchema.parse(json)).toThrow();
@@ -75,6 +77,7 @@ describe('BiomesCatalogSchema — validación', () => {
         siguienteBioma: null,
         respawn: { x: 2.5, y: 15 },
         mapa: 'map_pampa.json',
+        zonas: [{ id: 'z', nombre: 'Z', x1: 0, x2: 59 }],
       },
     };
     expect(() => BiomesCatalogSchema.parse(json)).toThrow();
@@ -90,9 +93,18 @@ describe('BiomesCatalogSchema — validación', () => {
         siguienteBioma: 'patagonia',
         respawn: { x: 2, y: 15 },
         mapa: 'map_pampa.json',
+        zonas: [{ id: 'z', nombre: 'Z', x1: 0, x2: 59 }],
       },
     };
     expect(() => BiomesCatalogSchema.parse(json)).not.toThrow();
+  });
+});
+
+describe('BiomesCatalogSchema — pasos', () => {
+  it('falla si un paso lleva a un bioma no declarado', () => {
+    const roto = structuredClone(biomesJson) as unknown as Record<string, { pasos: { destino: { biomaId: string } }[] }>;
+    roto.pampa.pasos[0].destino.biomaId = 'luna';
+    expect(() => BiomesCatalogSchema.parse(roto)).toThrow('bioma no declarado');
   });
 });
 
@@ -105,6 +117,7 @@ describe('BiomeSchema — campo por campo', () => {
     siguienteBioma: null,
     respawn: { x: 2, y: 15 },
     mapa: 'map_pampa.json',
+    zonas: [{ id: 'z', nombre: 'Z', x1: 0, x2: 59 }],
   };
 
   it('falla si nombre está vacío', () => {

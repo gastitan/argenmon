@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GameState, crearCriaturaGuardada } from '@/state/GameState';
 import { DATOS_ENTRENADORES } from '@/data/trainers';
+import { getBiome } from '@/data/loaders/loadBiomes';
 
 // localStorage no existe en Node — stub mínimo para que guardar()/cargar() no rompan
 vi.stubGlobal('localStorage', {
@@ -52,6 +53,15 @@ describe('GameState.respawnTrasDerrota', () => {
 
     expect(GameState.datos.posicion.x).toBe(vet.tileX + 1);
     expect(GameState.datos.posicion.y).toBe(vet.tileY);
+  });
+
+  it('en un bioma sin veterinaria usa el respawn de ese bioma, no la veterinaria de otro', () => {
+    GameState.viajarABioma({ biomaId: 'delta', x: 1, y: 15 });
+
+    GameState.respawnTrasDerrota();
+
+    expect(GameState.datos.biomaActual).toBe('delta');
+    expect(GameState.datos.posicion).toEqual(getBiome('delta').respawn);
   });
 
   it('invariante: al menos una criatura viva tras el respawn', () => {

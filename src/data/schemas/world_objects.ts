@@ -2,10 +2,11 @@ import { z } from 'zod';
 
 export const ObjetoMundoSchema = z.object({
   id: z.string().min(1),
+  biomaId: z.string().min(1),
   spriteId: z.string().min(1),
   posicion: z.object({
-    x: z.number().int().min(0).max(59),
-    y: z.number().int().min(0).max(29),
+    x: z.number().int().min(0),
+    y: z.number().int().min(0),
   }),
   spriteWidth: z.number().int().positive(),
   spriteHeight: z.number().int().positive(),

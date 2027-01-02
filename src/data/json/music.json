@@ -2,5 +2,9 @@
   "pampa": {
     "overworldTrack": "overworld_pampa",
     "battleTrack": "battle"
+  },
+  "delta": {
+    "overworldTrack": "overworld_pampa",
+    "battleTrack": "battle"
   }
 }

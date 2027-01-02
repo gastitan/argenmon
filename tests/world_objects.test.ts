@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { OBJETOS_MUNDO } from '@/data/loaders/loadWorldObjects';
 import { ObjetosMundoSchema } from '@/data/schemas/world_objects';
+import { validarUbicaciones } from '@/data/loaders/validarUbicaciones';
+import { getDimensiones } from '@/data/maps';
 import { calcularFootprintAutomatico, resolverFootprint } from '@/utils/worldObjectFootprint';
 
 // ── Carga de datos ──────────────────────────────────────────────────────────
@@ -104,6 +106,7 @@ describe('resolverFootprint', () => {
     // Objeto en memoria con footprint custom de 1 tile (solo el anclaje)
     const obj = {
       id: 'test',
+      biomaId: 'pampa',
       spriteId: 'rancho_a',
       posicion: { x: 10, y: 10 },
       spriteWidth: 32,
@@ -118,6 +121,7 @@ describe('resolverFootprint', () => {
   it('footprint custom fuera del mapa se filtra', () => {
     const obj = {
       id: 'test',
+      biomaId: 'pampa',
       spriteId: 'rancho_a',
       posicion: { x: 0, y: 0 },
       spriteWidth: 16,
@@ -209,6 +213,7 @@ describe('ObjetosMundo — validación Zod', () => {
       objetos: [
         {
           id: 'test',
+          biomaId: 'pampa',
           spriteId: 'rancho_a',
           posicion: { x: 5, y: 5 },
           spriteWidth: 16,
@@ -220,17 +225,34 @@ describe('ObjetosMundo — validación Zod', () => {
     expect(() => ObjetosMundoSchema.parse(json)).not.toThrow();
   });
 
-  it('un objeto con x fuera del mapa (x=60) falla la validación', () => {
+  it('un objeto sin biomaId falla la validación', () => {
     const invalid = {
-      objetos: [{ id: 'f', spriteId: 'rancho_a', posicion: { x: 60, y: 5 }, spriteWidth: 32, spriteHeight: 48 }],
+      objetos: [{ id: 'f', spriteId: 'rancho_a', posicion: { x: 5, y: 5 }, spriteWidth: 32, spriteHeight: 48 }],
     };
     expect(() => ObjetosMundoSchema.parse(invalid)).toThrow();
   });
+});
 
-  it('un objeto con y fuera del mapa (y=30) falla la validación', () => {
-    const invalid = {
-      objetos: [{ id: 'f', spriteId: 'rancho_a', posicion: { x: 5, y: 30 }, spriteWidth: 32, spriteHeight: 48 }],
-    };
-    expect(() => ObjetosMundoSchema.parse(invalid)).toThrow();
+describe('validarUbicaciones — según el tamaño de cada mapa', () => {
+  const validar = (biomaId: string, x: number, y: number) => () =>
+    validarUbicaciones('prueba.json', [{ id: 'f', biomaId, x, y }]);
+
+  it('acepta el último tile del mapa', () => {
+    expect(validar('pampa', 59, 29)).not.toThrow();
+  });
+
+  it('rechaza x=60 e y=30 en la Pampa (60×30)', () => {
+    expect(validar('pampa', 60, 5)).toThrow('fuera del mapa');
+    expect(validar('pampa', 5, 30)).toThrow('fuera del mapa');
+  });
+
+  it('usa el tamaño del bioma del objeto, no el de la Pampa', () => {
+    const { ancho } = getDimensiones('delta');
+    expect(ancho).toBeLessThan(60);
+    expect(validar('delta', ancho, 5)).toThrow('fuera del mapa');
+  });
+
+  it('rechaza un bioma no declarado', () => {
+    expect(validar('luna', 1, 1)).toThrow('Bioma desconocido');
   });
 });

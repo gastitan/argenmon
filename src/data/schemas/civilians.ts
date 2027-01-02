@@ -3,6 +3,7 @@ import { TrampaIdEnum } from './item.schema';
 
 export const CivilSchema = z.object({
   id: z.string().min(1),
+  biomaId: z.string().min(1),
   nombre: z.string().min(1),
   tileX: z.number().int().min(0),
   tileY: z.number().int().min(0),

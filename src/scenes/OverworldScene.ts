@@ -3,6 +3,8 @@ import { PALETA_HEX, SCENE_KEYS, TILE_SIZE, FONT } from '@/config';
 import { CANVAS, OVERWORLD_LAYOUT } from '@/config/layout';
 import { Player } from '@/entities/Player';
 import { getArboles, getMapaNumeros, getTileData } from '@/data/maps';
+import { ASSETS_POR_BIOMA } from '@/data/loaders/loadBiomeAssets';
+import type { Paso } from '@/data/schemas/biome.schema';
 import { GameState } from '@/state/GameState';
 import { ESPECIES } from '@/data/creatures';
 import { DATOS_ENTRENADORES } from '@/data/trainers';
@@ -11,7 +13,8 @@ import { DATOS_CIVILES } from '@/data/loaders/loadCivilians';
 import type { DatosCivil } from '@/data/loaders/loadCivilians';
 import { TRAMPAS } from '@/data/items';
 import { OBJETOS_MUNDO } from '@/data/loaders/loadWorldObjects';
-import { resolverFootprint } from '@/utils/worldObjectFootprint';
+import { tilesSolidos } from '@/utils/colisionMapa';
+import { guardiasDe, pasoEn } from '@/systems/Pasos';
 import { intentarEncuentro } from '@/systems/EncounterSystem';
 import { crearRNG } from '@/utils/rng';
 import type { RNG } from '@/utils/rng';
@@ -42,35 +45,37 @@ export class OverworldScene extends Phaser.Scene {
   private rng!: RNG;
   private marcadores: MarcadorEntrenador[] = [];
   private marcadoresCiviles: MarcadorCivil[] = [];
-  private tilesObjetosMundo = new Set<string>();
+  private solidos = new Set<string>();
+  private biomaId = '';
   private pasosSinGuardar = 0;
   private dialogoActivo = false;
-  private desdeBatalla = false;
+  private conFadeIn = false;
 
   constructor() {
     super(SCENE_KEYS.Overworld);
   }
 
-  init(data?: { desdeBatalla?: boolean }): void {
-    this.desdeBatalla = data?.desdeBatalla === true;
+  init(data?: { desdeBatalla?: boolean; conFadeIn?: boolean }): void {
+    this.conFadeIn = data?.desdeBatalla === true || data?.conFadeIn === true;
   }
 
   create(): void {
     this.marcadores = [];
     this.marcadoresCiviles = [];
-    this.tilesObjetosMundo = new Set();
+    this.biomaId = GameState.datos.biomaActual;
+    this.solidos = tilesSolidos(this.biomaId);
     this.pasosSinGuardar = 0;
     this.dialogoActivo = false;
 
     // No-op si ya suena el mismo track (ej. vuelta desde Catálogo o Libreta).
     // Crossfade automático desde batalla cuando desdeBatalla=true.
-    AudioManager.playOverworld(GameState.datos.biomaActual);
+    AudioManager.playOverworld(this.biomaId);
 
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
     this.rng = crearRNG(Math.floor(Math.random() * 0xffffffff));
 
     this.map = this.make.tilemap({
-      data: getMapaNumeros(GameState.datos.biomaActual),
+      data: getMapaNumeros(this.biomaId),
       tileWidth: TILE_SIZE,
       tileHeight: TILE_SIZE,
     });
@@ -130,7 +135,7 @@ export class OverworldScene extends Phaser.Scene {
       this.alPisar(tx, ty);
     });
 
-    if (this.desdeBatalla) {
+    if (this.conFadeIn) {
       const fadeIn = this.add
         .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
         .setOrigin(0, 0)
@@ -156,15 +161,12 @@ export class OverworldScene extends Phaser.Scene {
 
   private crearArboles(): void {
     const ARBOL_BASELINE_OFFSET = 6;
-    const variantes = ['arbol_ombu', 'arbol_ceibo', 'arbol_algarrobo'] as const;
-    for (const key of getArboles(GameState.datos.biomaActual)) {
+    const variantes = ASSETS_POR_BIOMA[this.biomaId].arboles;
+    for (const key of getArboles(this.biomaId)) {
       const [x, y] = key.split(',').map(Number);
-      this.tilesObjetosMundo.add(key);
-      this.tilesObjetosMundo.add(`${x},${y - 1}`);
-      this.tilesObjetosMundo.add(`${x},${y - 2}`);
-      const idx = (x * 7 + y * 13) % 3;
+      const idx = (x * 7 + y * 13) % variantes.length;
       const img = this.add
-        .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE, variantes[idx])
+        .image(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE, variantes[idx].key)
         .setOrigin(0.5, 1);
       img.setDepth(img.y - ARBOL_BASELINE_OFFSET);
     }
@@ -174,13 +176,11 @@ export class OverworldScene extends Phaser.Scene {
 
   private crearObjetosMundo(): void {
     for (const obj of OBJETOS_MUNDO) {
+      if (obj.biomaId !== this.biomaId) continue;
       const px = obj.posicion.x * TILE_SIZE + TILE_SIZE / 2;
       const py = obj.posicion.y * TILE_SIZE + TILE_SIZE;
       const img = this.add.image(px, py, obj.spriteId).setOrigin(0.5, 1);
       img.setDepth(img.y);
-      for (const tile of resolverFootprint(obj)) {
-        this.tilesObjetosMundo.add(`${tile.x},${tile.y}`);
-      }
     }
   }
 
@@ -188,6 +188,7 @@ export class OverworldScene extends Phaser.Scene {
 
   private crearMarcadoresEntrenadores(): void {
     for (const datos of DATOS_ENTRENADORES) {
+      if (datos.biomaId !== this.biomaId) continue;
       const x = datos.tileX * TILE_SIZE;
       const y = datos.tileY * TILE_SIZE;
       const visual = datos.spriteKey
@@ -203,7 +204,9 @@ export class OverworldScene extends Phaser.Scene {
   // ── Marcadores de civiles ───────────────────────────────────────────────────
 
   private crearMarcadoresCiviles(): void {
-    for (const datos of DATOS_CIVILES) {
+    const civiles = DATOS_CIVILES.filter((c) => c.biomaId === this.biomaId);
+    const guardias = guardiasDe(this.biomaId, (id) => GameState.obtenerFlag(id));
+    for (const datos of [...civiles, ...guardias]) {
       const x = datos.tileX * TILE_SIZE;
       const y = datos.tileY * TILE_SIZE;
       const image = this.add
@@ -318,6 +321,12 @@ export class OverworldScene extends Phaser.Scene {
       GameState.guardar();
     }
 
+    const paso = pasoEn(this.biomaId, tx, ty);
+    if (paso) {
+      this.cruzarPaso(paso);
+      return;
+    }
+
     // Verificar línea de visión de entrenadores (tiene prioridad sobre encuentros)
     for (const marcador of this.marcadores) {
       if (marcador.derrotado) continue;
@@ -329,7 +338,7 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     // Verificar encuentro wild según zoneId y tipo de tile
-    const biomaActual = GameState.datos.biomaActual;
+    const biomaActual = this.biomaId;
     const tileData = getTileData(tx, ty, biomaActual);
     if (tileData && (tileData.terreno === 'pasto_alto' || tileData.terreno === 'monte' || tileData.terreno === 'orilla' || tileData.terreno === 'orilla-2')) {
       const zoneId = (tileData.terreno === 'orilla' || tileData.terreno === 'orilla-2') ? `${biomaActual}_orilla` : tileData.zoneId;
@@ -531,6 +540,18 @@ export class OverworldScene extends Phaser.Scene {
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
   private irABatalla(data: BattleConfig): void {
+    this.fundirANegro(() => this.scene.start(SCENE_KEYS.Battle, data));
+  }
+
+  private cruzarPaso(paso: Paso): void {
+    const primeraVez = GameState.viajarABioma(paso.destino);
+    this.fundirANegro(() => {
+      if (primeraVez) this.scene.start(SCENE_KEYS.BiomeIntro);
+      else this.scene.start(SCENE_KEYS.Overworld, { conFadeIn: true });
+    });
+  }
+
+  private fundirANegro(alTerminar: () => void): void {
     this.dialogoActivo = true;
     const overlay = this.add
       .rectangle(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT, 0x000000)
@@ -543,9 +564,7 @@ export class OverworldScene extends Phaser.Scene {
       alpha: 1,
       duration: FADE_OUT_MS,
       ease: 'Linear',
-      onComplete: () => {
-        this.scene.start(SCENE_KEYS.Battle, data);
-      },
+      onComplete: alTerminar,
     });
   }
 
@@ -553,7 +572,7 @@ export class OverworldScene extends Phaser.Scene {
     if (tx < 0 || ty < 0 || tx >= this.map.width || ty >= this.map.height) return true;
     if (this.marcadoresCiviles.some((m) => m.datos.tileX === tx && m.datos.tileY === ty)) return true;
     if (this.marcadores.some((m) => m.datos.tileX === tx && m.datos.tileY === ty)) return true;
-    if (this.tilesObjetosMundo.has(`${tx},${ty}`)) return true;
+    if (this.solidos.has(`${tx},${ty}`)) return true;
     const tile = this.layer.getTileAt(tx, ty);
     if (!tile) return true;
     return tile.index === TILE_AGUA;

@@ -2,6 +2,7 @@
   "civiles": [
     {
       "id": "don_ramon",
+      "biomaId": "pampa",
       "nombre": "Don Ramón",
       "tileX": 20,
       "tileY": 12,
@@ -12,6 +13,7 @@
     },
     {
       "id": "nina_honda",
+      "biomaId": "pampa",
       "nombre": "Niña",
       "tileX": 9,
       "tileY": 25,
@@ -22,6 +24,7 @@
     },
     {
       "id": "mujer_ropa",
+      "biomaId": "pampa",
       "nombre": "Mujer",
       "tileX": 22,
       "tileY": 26,
@@ -32,6 +35,7 @@
     },
     {
       "id": "almacenera",
+      "biomaId": "pampa",
       "nombre": "Almacenera",
       "tileX": 20,
       "tileY": 6,
@@ -42,6 +46,7 @@
     },
     {
       "id": "don_aniceto",
+      "biomaId": "pampa",
       "nombre": "Don Aniceto",
       "tileX": 40,
       "tileY": 14,
@@ -52,6 +57,7 @@
     },
     {
       "id": "peon_a",
+      "biomaId": "pampa",
       "nombre": "Peón",
       "tileX": 38,
       "tileY": 20,
@@ -62,6 +68,7 @@
     },
     {
       "id": "peon_b",
+      "biomaId": "pampa",
       "nombre": "Peón",
       "tileX": 45,
       "tileY": 3,
@@ -72,6 +79,7 @@
     },
     {
       "id": "civil_1780193402917",
+      "biomaId": "pampa",
       "nombre": "Explorador",
       "tileX": 28,
       "tileY": 26,
@@ -82,6 +90,7 @@
     },
     {
       "id": "almacenero",
+      "biomaId": "pampa",
       "nombre": "El Almacenero",
       "tileX": 19,
       "tileY": 19,
@@ -92,6 +101,7 @@
     },
     {
       "id": "civil_1780707028219",
+      "biomaId": "pampa",
       "nombre": "Turista",
       "tileX": 6,
       "tileY": 12,
@@ -102,6 +112,7 @@
     },
     {
       "id": "civil_1780707778500",
+      "biomaId": "pampa",
       "nombre": "Parroquiano",
       "tileX": 23,
       "tileY": 3,

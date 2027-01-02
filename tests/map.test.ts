@@ -60,8 +60,10 @@ describe('mapa pampa — bordes', () => {
     }
   });
 
-  it('columna 59 es toda árboles', () => {
+  it('columna 59 es toda árboles salvo la abertura del paso al Delta', () => {
+    const abertura = [22, 23, 24];
     for (let y = 0; y < FILAS; y++) {
+      if (abertura.includes(y)) continue;
       expect(getTileData(59, y, BIOMA)?.terreno).toBe('arbol');
     }
   });

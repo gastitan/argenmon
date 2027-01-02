@@ -133,6 +133,7 @@ export class CatalogScene extends Phaser.Scene {
       GameState.datos.biomaActual,
       (id) => GameState.obtenerFlag(id),
       BIOMES,
+      (id) => GameState.visitoBioma(id),
     );
 
     const porBioma = MAPA_ESPECIES_POR_BIOMA;

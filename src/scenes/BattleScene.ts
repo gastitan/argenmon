@@ -86,7 +86,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     // Crossfade al tema de batalla en paralelo con el fade visual de entrada.
-    AudioManager.playBattle();
+    AudioManager.playBattle(GameState.datos.biomaActual);
 
     this.cameras.main.setBackgroundColor(PALETA_HEX.clarisimo);
     this.keyZ = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);

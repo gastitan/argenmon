@@ -186,7 +186,9 @@ class GameStateManager {
   // Llamar ANTES de guardar() para que el save quede con el estado curado.
   respawnTrasDerrota(): void {
     this.curarEquipoCompleto();
-    const vet = DATOS_ENTRENADORES.find((t) => t.esVeterinario);
+    const vet = DATOS_ENTRENADORES.find(
+      (t) => t.esVeterinario && t.biomaId === this.state.biomaActual,
+    );
     if (vet) {
       this.state.posicion = { x: vet.tileX + 1, y: vet.tileY };
     } else {
@@ -272,6 +274,23 @@ class GameStateManager {
 
   actualizarPosicion(x: number, y: number): void {
     this.state.posicion = { x, y };
+  }
+
+  visitoBioma(biomaId: string): boolean {
+    return this.state.mundo.eventosVistos.includes(`bioma_visitado:${biomaId}`);
+  }
+
+  /** Mueve al jugador a otro bioma y guarda. Devuelve true si es la primera vez que llega. */
+  viajarABioma(destino: { biomaId: string; x: number; y: number }): boolean {
+    const primeraVez = !this.visitoBioma(destino.biomaId);
+    // También se marca el origen: el bioma inicial nunca pasa por acá como destino nuevo.
+    for (const id of [this.state.biomaActual, destino.biomaId]) {
+      if (!this.visitoBioma(id)) this.state.mundo.eventosVistos.push(`bioma_visitado:${id}`);
+    }
+    this.state.biomaActual = destino.biomaId;
+    this.state.posicion = { x: destino.x, y: destino.y };
+    this.guardar();
+    return primeraVez;
   }
 
   // ── API de progresión ────────────────────────────────────────────────────────

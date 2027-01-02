@@ -2,6 +2,7 @@
   "objetos": [
     {
       "id": "rancho_civil_a_1",
+      "biomaId": "pampa",
       "spriteId": "rancho_a",
       "posicion": {
         "x": 17,
@@ -12,6 +13,7 @@
     },
     {
       "id": "rancho_civil_b_1",
+      "biomaId": "pampa",
       "spriteId": "rancho_b",
       "posicion": {
         "x": 19,
@@ -22,6 +24,7 @@
     },
     {
       "id": "almacen_tres_sombras",
+      "biomaId": "pampa",
       "spriteId": "almacen",
       "posicion": {
         "x": 17,
@@ -32,6 +35,7 @@
     },
     {
       "id": "escuela_tres_sombras",
+      "biomaId": "pampa",
       "spriteId": "escuela",
       "posicion": {
         "x": 23,
@@ -42,6 +46,7 @@
     },
     {
       "id": "casona_estancia",
+      "biomaId": "pampa",
       "spriteId": "casona_estancia",
       "posicion": {
         "x": 54,
@@ -52,6 +57,7 @@
     },
     {
       "id": "tranquera_malvi",
+      "biomaId": "pampa",
       "spriteId": "tranquera_malvi",
       "posicion": {
         "x": 54,
@@ -72,6 +78,7 @@
     },
     {
       "id": "cerco_horizontal_1779860810979",
+      "biomaId": "pampa",
       "spriteId": "cerco_horizontal",
       "posicion": {
         "x": 49,
@@ -82,6 +89,7 @@
     },
     {
       "id": "cerco_horizontal_1779860934071",
+      "biomaId": "pampa",
       "spriteId": "cerco_horizontal",
       "posicion": {
         "x": 46,
@@ -92,6 +100,7 @@
     },
     {
       "id": "cerco_vertical_1779860965296",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -102,6 +111,7 @@
     },
     {
       "id": "cerco_vertical_1779860976371",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -112,6 +122,7 @@
     },
     {
       "id": "cerco_vertical_1779860979806",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -122,6 +133,7 @@
     },
     {
       "id": "cerco_vertical_1779860982876",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -132,6 +144,7 @@
     },
     {
       "id": "cerco_vertical_1779861045840",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -142,6 +155,7 @@
     },
     {
       "id": "cerco_vertical_1779861052040",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -152,6 +166,7 @@
     },
     {
       "id": "cerco_vertical_1779861056759",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -162,6 +177,7 @@
     },
     {
       "id": "cerco_vertical_1779861060372",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -172,6 +188,7 @@
     },
     {
       "id": "iglesia_1779891205977",
+      "biomaId": "pampa",
       "spriteId": "iglesia",
       "posicion": {
         "x": 20,
@@ -182,6 +199,7 @@
     },
     {
       "id": "rancho_a_1779894869923",
+      "biomaId": "pampa",
       "spriteId": "rancho_a",
       "posicion": {
         "x": 17,
@@ -192,6 +210,7 @@
     },
     {
       "id": "rancho_b_1779894928003",
+      "biomaId": "pampa",
       "spriteId": "rancho_b",
       "posicion": {
         "x": 56,
@@ -202,6 +221,7 @@
     },
     {
       "id": "rancho_a_1779910746986",
+      "biomaId": "pampa",
       "spriteId": "rancho_a",
       "posicion": {
         "x": 13,
@@ -212,6 +232,7 @@
     },
     {
       "id": "cerco_vertical_1779911906609",
+      "biomaId": "pampa",
       "spriteId": "cerco_vertical",
       "posicion": {
         "x": 36,
@@ -222,6 +243,7 @@
     },
     {
       "id": "rancho_a_1780000384354",
+      "biomaId": "pampa",
       "spriteId": "rancho_a",
       "posicion": {
         "x": 43,
@@ -232,6 +254,7 @@
     },
     {
       "id": "veterinaria_1780332836518",
+      "biomaId": "pampa",
       "spriteId": "veterinaria",
       "posicion": {
         "x": 23,
